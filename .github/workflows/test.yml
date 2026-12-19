@@ -1,0 +1,78 @@
+name: Unit Tests
+
+# main に入ったときだけ、ユニットテストを macOS ランナーで流す（2026-12-19 shinya の判断）。
+# 非公開リポでは macOS ランナーが有料枠を 10 倍で使うので、PR ごとには動かさない。
+# 手動でも起動できる（Actions の画面か workflow_dispatch）。
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      # 同名シミュレータが複数あると name= 指定は曖昧になるため UDID で指定する
+      - name: Pick iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -I -c '
+          import json, re, sys
+          devices = json.load(sys.stdin)["devices"]
+          def version(rt):
+              m = re.search(r"iOS-(\d+)(?:-(\d+))?", rt)
+              return (int(m.group(1)), int(m.group(2) or 0)) if m else (-1, -1)
+          for runtime in sorted((r for r in devices if "iOS" in r), key=version, reverse=True):
+              for d in sorted(devices[runtime], key=lambda d: d["name"]):
+                  if d["name"].startswith("iPhone"):
+                      print(d["udid"]); sys.exit(0)
+          sys.exit("no iPhone simulator found")
+          ')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl list devices available | grep "$UDID"
+
+      - name: Test
+        working-directory: app
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project YoyuMeter.xcodeproj \
+            -scheme YoyuMeter \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tail -n 120
+
+      # 合格の表示だけで判断しないよう、件数を出す（0 件なら落とす）
+      - name: Summarize results
+        if: always()
+        run: |
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/Tests.xcresult" | python3 -I -c '
+          import json, sys
+          s = json.load(sys.stdin)
+          for f in s.get("testFailures", []):
+              print("FAIL", f.get("testIdentifierString"), str(f.get("failureText"))[:300])
+          n = s.get("passedTests", 0) + s.get("failedTests", 0)
+          print("result=%s passed=%s failed=%s skipped=%s" % (s.get("result"), s.get("passedTests"), s.get("failedTests"), s.get("skippedTests")))
+          sys.exit("0 tests ran" if n == 0 else 0)
+          '
