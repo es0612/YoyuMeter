@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>よゆうメーター 試作</title>
+<meta name="claude:search" content="自分の余裕を、余裕があるときだけ自然にできる行動（朝活など）ができたかで測る iPhone アプリの試作画面。けさのサイン・今週やめる 1 つ・今日のマイルールの 3 画面をタップで切り替えて触れる。藍色と珊瑚色のメーターの付いたアプリのモックアップ。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#243a8c,#0f1838);--ink:#f3f1ea;--acc:#ff7a59;--soft:light-dark(#3a52a8,#1e2c5e);--card:light-dark(#fff,#16204a);--cink:light-dark(#1b2240,#eef0f8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1140px;margin:auto;padding:28px 16px 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:36px;align-items:start}
+@media(max-width:840px){main{grid-template-columns:minmax(0,1fr)}}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:.15em 0 .35em;font-weight:900}
+.lead{font-size:18px;max-width:34em}
+.src{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:15px}
+.src a{color:#ffd2c4}
+dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px 14px;margin:22px 0;background:var(--card);color:var(--cink);padding:20px;border-radius:18px}
+dt{font-weight:900}dd{margin:0}
+dd a{color:light-dark(#243a8c,#9fb2ff)}
+.uniq{border-inline-start:6px solid var(--acc);padding-inline-start:12px}
+.next{background:var(--acc);color:#1b1208;padding:16px 18px;border-radius:18px}
+.next b{display:block;font-size:18px}
+.small{font-size:13px;opacity:.8}
+.phone{background:#0a0d1c;border-radius:46px;padding:12px;box-shadow:0 24px 48px #0006;position:sticky;top:16px}
+.screen{background:#f6f4ee;color:#1b2240;border-radius:36px;overflow:hidden;min-height:660px;display:flex;flex-direction:column}
+.bar{display:flex;justify-content:space-between;padding:14px 24px 0;font-size:13px;font-weight:700}
+.view{flex:1;padding:12px 18px;display:none}.view.on{display:block}
+.view h2{font-size:23px;margin:6px 0 4px}
+.hint{font-size:13px;color:#5b6380;margin:0 0 12px}
+.gauge{display:block;margin:4px auto 0;width:220px;height:130px}
+.gnum{text-align:center;font-size:15px;margin:-6px 0 12px;font-weight:700}
+.gnum b{font-size:34px;color:#243a8c}
+.sig{display:flex;align-items:center;gap:12px;width:100%;font:inherit;font-size:17px;background:#fff;border:2px solid #dfe2ee;border-radius:16px;padding:12px 14px;margin-bottom:8px;cursor:pointer;min-height:56px;text-align:start;color:inherit}
+.sig span{width:28px;height:28px;border-radius:50%;border:3px solid #a7aec7;flex:none}
+.sig.done{border-color:#243a8c;background:#e9edfb}.sig.done span{background:#243a8c;border-color:#243a8c}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0 6px}
+.week div{text-align:center;font-size:12px;color:#5b6380}
+.week i{display:block;height:26px;border-radius:8px;margin-top:3px;background:#dfe2ee}
+.week i.y{background:#243a8c}
+.warn{background:#fff1ec;border:2px solid var(--acc);border-radius:16px;padding:12px 14px;font-size:15px;margin-bottom:12px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;font:inherit;font-size:16px;background:#fff;border:2px solid #dfe2ee;border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer;min-height:52px;text-align:start;color:inherit}
+.opt small{color:#5b6380;font-size:13px;flex:none}
+.opt.pick{border-color:var(--acc);background:#fff1ec}
+.picked{font-weight:700;color:#b5401f;min-height:1.6em;font-size:15px}
+.rule{background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;border:2px solid #dfe2ee}
+.rule b{display:block;font-size:13px;color:#5b6380;font-weight:700}
+.rule p{margin:4px 0 0;font-size:17px}
+.rule.now{border-color:var(--acc)}
+.lvl{display:flex;gap:6px;margin:6px 0 14px}
+.lvl button{flex:1;font:inherit;font-size:14px;font-weight:700;border:2px solid #dfe2ee;background:#fff;border-radius:12px;min-height:44px;cursor:pointer;color:inherit}
+.lvl button[aria-pressed=true]{background:#243a8c;color:#fff;border-color:#243a8c}
+nav{display:flex;border-top:1px solid #e0e2ea;background:#fff}
+nav button{flex:1;font:inherit;font-size:13px;font-weight:700;background:none;border:0;padding:12px 0 18px;min-height:56px;cursor:pointer;color:#8a90a6}
+nav button[aria-pressed=true]{color:#243a8c}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<main>
+<section>
+<p class="small">あなたの発信からの試作 · 2026-12-19</p>
+<h1>よゆうメーター</h1>
+<p class="lead">忙しいときほど、余裕があったらやること（朝活など）を黙って削ってしまい、2 週間たってから「余裕がなかった」と気づく。その「やれなかった」を、余裕の目盛りとして先に見せるアプリです。</p>
+<p class="src">出どころ: <a href="https://note.com/es0612swift/n/nc101ee281959">「朝活できているかで自分の余裕を測る話」（2026-09-29）</a>、<a href="https://note.com/es0612swift/n/n5f0f318c22ae">「お酒の量じゃなくてその日の状態を見ないとダメだった話」（12-01）</a>、<a href="https://note.com/es0612swift/n/n4e712050b838">「続けるためにやめる話」（10-08）</a></p>
+<dl>
+<dt>誰の何を</dt><dd>仕事も家のことも詰まっている人が、自分の余裕が減っているのに気づくのが遅れること。</dd>
+<dt>しくみ</dt><dd>余裕があるときだけ自然にできている行動を「サイン」に 1〜3 個決め、毎朝できたかを 1 タップで付けます。直近 7 日でできた割合がメーターになります。気分の自己採点はしません。</dd>
+<dt>下がったら</dt><dd>やることを足すのではなく、今週やめる 1 つを選びます。翌週、サインが戻ったかで効いたかが分かります。</dd>
+<dt>その日の判断</dt><dd>余裕の低い日は、自分で決めたマイルール（お酒は何杯まで、予定を受けるか）が 1 段きびしく表示されます。量のルールを守っても、疲れた日はだめだった、という回から。</dd>
+<dt>独自性</dt><dd class="uniq">体のデータや予定表から点数を出すのではなく、「自分で選んだ余裕のサインが続いているか」で測り、下がったら「やめる 1 つ」を決めさせるのは、これだけ（調べた範囲で）。</dd>
+<dt>すでにあるもの</dt><dd>判定: 似たものはあるが、ずらせる。<br>
+・<a href="https://apps.apple.com/pl/app/capacity-gauge/id6761138778">Capacity Gauge</a>: 睡眠・心拍の揺らぎ・予定の詰まり具合から 0〜100 の点を出し、提案を 1〜3 個出す。<br>
+・<a href="https://apps.apple.com/app/id6759071160">Signal: Burnout Tracker</a>: ヘルスケアの睡眠・心拍・歩数・画面時間から、燃え尽きの兆しを 1 日 1 回知らせる。<br>
+・<a href="https://apps.apple.com/us/app/id6757295146">Orbital</a>: 睡眠などから毎日の余力の点を出す（発達特性のある大人向け）。<br>
+どれも体の数字から測り、下がったときの出口は助言か通知まで。こちらは行動で測り、出口は「やめる 1 つ」。</dd>
+<dt>売り方</dt><dd>無料（サイン 1 つ）＋買い切り 400 円（サイン 3 つ・履歴・ウィジェット）。値段は仮。</dd>
+<dt>作る大きさ</dt><dd>画面 3 つ・データは端末だけ。SwiftUI で 1〜2 週間で最初の版。</dd>
+<dt>既存アプリとの関係</dt><dd>LeafTimer（集中の時間）とは役割が別。朝の 1 タップなので、あさじたくレースの朝の流れとも並べられる。</dd>
+</dl>
+<div class="next"><b>良さげなら「作って」と返信</b>違うなら「なし」か一言。どこを変えたいかだけでも。</div>
+<p class="small">画面の名前・数字・サイン・マイルールはサンプルです。</p>
+</section>
+
+<div class="phone" aria-label="iPhone の画面の試作"><div class="screen">
+<div class="bar"><span>6:52</span><span>よゆうメーター</span></div>
+
+<div class="view on" id="v1">
+<h2>けさのサイン</h2>
+<p class="hint">余裕があるときだけ、自然にできていること</p>
+<svg class="gauge" viewBox="0 0 220 130" role="img" aria-label="よゆうメーター"><path d="M20 115 A90 90 0 0 1 200 115" fill="none" stroke="#dfe2ee" stroke-width="20" stroke-linecap="round"/><path id="arc" d="M20 115 A90 90 0 0 1 200 115" fill="none" stroke="#243a8c" stroke-width="20" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" style="transition:stroke-dasharray .4s"/></svg>
+<p class="gnum">7 日で <b id="pct">0</b>%</p>
+<div id="sigs"></div>
+<div class="week" id="week"></div>
+<p class="hint">左から 7 日前 → きょう。濃い日はサインが 1 つ以上できた日。</p>
+</div>
+
+<div class="view" id="v2">
+<h2>今週やめる 1 つ</h2>
+<div class="warn">サインが 5 日中 4 日できていません。足すより、1 つやめて余白を戻しましょう。</div>
+<p class="hint">いま自分を忙しくしているもの（自分で並べたもの）</p>
+<div id="opts"></div>
+<p class="picked" id="picked"></p>
+<p class="hint">来週の月曜に、サインが戻ったかを一緒に見ます。</p>
+</div>
+
+<div class="view" id="v3">
+<h2>今日のマイルール</h2>
+<p class="hint">けさの余裕に合わせて、ルールが 1 段変わります</p>
+<div class="lvl" id="lvl"><button data-l="2">余裕あり</button><button data-l="1">ふつう</button><button data-l="0" aria-pressed="true">低い</button></div>
+<div id="rules"></div>
+</div>
+
+<nav><button data-v="v1" aria-pressed="true">サイン</button><button data-v="v2">やめる</button><button data-v="v3">マイルール</button></nav>
+</div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const sigs=["朝活（話す・書く）","子どもより先に起きる","昼に 10 分散歩"];
+const done=new Set();
+const past=[1,1,0,0,0,0];
+const days=["土","日","月","火","水","木","金"];
+const draw1=()=>{
+ $("sigs").innerHTML=sigs.map((s,i)=>`<button class="sig${done.has(i)?" done":""}" data-i="${i}"><span></span>${s}</button>`).join("");
+ const today=done.size>0?1:0;const all=[...past,today];
+ $("week").innerHTML=all.map((v,i)=>`<div>${days[i]}<i class="${v?"y":""}"></i></div>`).join("");
+ const p=Math.round(all.reduce((a,b)=>a+b,0)/7*100);
+ $("pct").textContent=p;$("arc").setAttribute("stroke-dasharray",`${p} 100`);
+ $("arc").setAttribute("stroke",p<45?"#ff7a59":"#243a8c");
+};
+$("sigs").addEventListener("click",e=>{const b=e.target.closest(".sig");if(!b)return;const i=+b.dataset.i;done.has(i)?done.delete(i):done.add(i);draw1()});
+const opts=[["夜にアプリを 1 本進める","週 5 回"],["新しい AI ツールを試す","週 3 回"],["定例の資料を毎回作り直す","週 2 回"],["寝る前のニュース巡回","毎日"]];
+let pick=-1;
+const draw2=()=>{$("opts").innerHTML=opts.map((o,i)=>`<button class="opt${pick===i?" pick":""}" data-i="${i}">${o[0]}<small>${o[1]}</small></button>`).join("");
+ $("picked").textContent=pick<0?"":`今週は「${opts[pick][0]}」をやめる`};
+$("opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;pick=+b.dataset.i;draw2()});
+const rules=[["お酒",["今日は飲まない","1 杯まで","2 杯まで"]],["新しい予定",["受けない。来週に回す","1 つまで","受けてよい"]],["夜の作業",["しない。23 時に寝る","30 分まで","1 時間まで"]]];
+let lv=0;
+const draw3=()=>{$("rules").innerHTML=rules.map(r=>`<div class="rule${lv<2?" now":""}"><b>${r[0]}</b><p>${r[1][lv]}</p></div>`).join("");
+ document.querySelectorAll("#lvl button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.l===lv))};
+$("lvl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lv=+b.dataset.l;draw3()});
+document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id===b.dataset.v));
+ document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+draw1();draw2();draw3();
+}
+</script>
+</body></html>
