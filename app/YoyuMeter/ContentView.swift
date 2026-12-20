@@ -3,13 +3,11 @@ import SwiftData
 
 struct ContentView: View {
     var body: some View {
-        Text("よゆうメーター")
-            .font(.largeTitle)
-            .padding()
+        SignsView()
     }
 }
 
 #Preview {
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+        .modelContainer(for: [Item.self, Sign.self, SignCheck.self], inMemory: true)
 }
