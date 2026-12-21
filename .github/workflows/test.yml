@@ -77,6 +77,14 @@ jobs:
           sys.exit("0 tests ran" if n == 0 else 0)
           '
 
+      - name: Debug build crash
+        if: failure()
+        run: |
+          grep -n -i -B3 -A30 "crash\|SwiftDriver YoyuMeterTests" "$RUNNER_TEMP/xcb.log" | head -150 || true
+          ls -la ~/Library/Logs/DiagnosticReports/ 2>/dev/null | tail -20 || true
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -2); do echo "== $f"; head -c 6000 "$f"; echo; done
+          cd app && xcodebuild build-for-testing -project YoyuMeter.xcodeproj -scheme YoyuMeter -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error|warning: |crash|BUILD" | head -60 || true
+
       - name: Export screenshots to log
         if: always()
         run: |
