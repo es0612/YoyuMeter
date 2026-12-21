@@ -52,7 +52,7 @@ struct QuitSuggestionTests {
         #expect(!QuitWeekCalculator.shouldSuggest(checks: records, today: today, calendar: tokyo))
     }
 
-    @Test func 5日より前の記録は数えない() {
+    @Test func 直近5日より前の記録は数えない() {
         // 12/16 は直近 5 日（12/17〜12/21）の外
         let today = day(2026, 12, 21, hour: 7)
         let records = checks(on: [day(2026, 12, 16)])
