@@ -80,10 +80,11 @@ jobs:
       - name: Debug build crash
         if: failure()
         run: |
-          grep -n -i -B3 -A30 "crash\|SwiftDriver YoyuMeterTests" "$RUNNER_TEMP/xcb.log" | head -150 || true
-          ls -la ~/Library/Logs/DiagnosticReports/ 2>/dev/null | tail -20 || true
-          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -2); do echo "== $f"; head -c 6000 "$f"; echo; done
-          cd app && xcodebuild build-for-testing -project YoyuMeter.xcodeproj -scheme YoyuMeter -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error|warning: |crash|BUILD" | head -60 || true
+          grep -n -i -E "stack dump|please submit|signal|swift-frontend|frontend command failed|Assertion|fatal|warning:" "$RUNNER_TEMP/xcb.log" | head -80 || true
+          cd app && xcodebuild build -project YoyuMeter.xcodeproj -scheme YoyuMeter -destination "generic/platform=iOS Simulator" -jobs 1 CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/b.log" 2>&1 || true
+          grep -n -i -E "stack dump|please submit|signal|frontend|Assertion|fatal|error|warning:|BUILD" "$RUNNER_TEMP/b.log" | head -80 || true
+          tail -60 "$RUNNER_TEMP/b.log"
+          ls -la ~/Library/Logs/DiagnosticReports/ /Library/Logs/DiagnosticReports/ 2>/dev/null | tail -20 || true
 
       - name: Export screenshots to log
         if: always()
