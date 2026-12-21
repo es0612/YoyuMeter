@@ -61,7 +61,7 @@ jobs:
             -scheme YoyuMeter \
             -destination "platform=iOS Simulator,id=$UDID" \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tail -n 120
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/xcb.log" | tail -n 120; rc=$?; grep -E 'SIMCHECK-|error:' "$RUNNER_TEMP/xcb.log" | head -50 || true; exit $rc
 
       # 合格の表示だけで判断しないよう、件数を出す（0 件なら落とす）
       - name: Summarize results
@@ -76,3 +76,17 @@ jobs:
           print("result=%s passed=%s failed=%s skipped=%s" % (s.get("result"), s.get("passedTests"), s.get("failedTests"), s.get("skippedTests")))
           sys.exit("0 tests ran" if n == 0 else 0)
           '
+
+      - name: Export screenshots to log
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Tests.xcresult" --output-path "$RUNNER_TEMP/shots" || true
+          cat "$RUNNER_TEMP/shots/manifest.json" || true
+          for f in "$RUNNER_TEMP"/shots/*.png; do
+            [ -e "$f" ] || continue
+            sips -Z 1000 "$f" >/dev/null 2>&1 || true
+            echo "SIMSHOT-BEGIN $(basename "$f")"
+            base64 -i "$f" | fold -w 4000
+            echo "SIMSHOT-END"
+          done
