@@ -61,7 +61,7 @@ jobs:
             -scheme YoyuMeter \
             -destination "platform=iOS Simulator,id=$UDID" \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/xcb.log" | tail -n 120; rc=$?; grep -E 'SIMCHECK-|error:' "$RUNNER_TEMP/xcb.log" | head -50 || true; exit $rc
+            CODE_SIGNING_ALLOWED=NO SWIFT_ENABLE_EXPLICIT_MODULES=NO 2>&1 | tee "$RUNNER_TEMP/xcb.log" | tail -n 120; rc=$?; grep -E 'SIMCHECK-|error:' "$RUNNER_TEMP/xcb.log" | head -50 || true; exit $rc
 
       # 合格の表示だけで判断しないよう、件数を出す（0 件なら落とす）
       - name: Summarize results
