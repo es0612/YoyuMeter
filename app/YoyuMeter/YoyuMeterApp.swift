@@ -8,6 +8,8 @@ struct YoyuMeterApp: App {
             Item.self,
             Sign.self,
             SignCheck.self,
+            BusyItem.self,
+            QuitRecord.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 

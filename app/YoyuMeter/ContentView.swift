@@ -9,5 +9,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: [Item.self, Sign.self, SignCheck.self], inMemory: true)
+        .modelContainer(for: [Item.self, Sign.self, SignCheck.self, BusyItem.self, QuitRecord.self], inMemory: true)
 }
