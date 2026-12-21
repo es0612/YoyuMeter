@@ -43,6 +43,8 @@ struct SignsView: View {
                     .onMove(perform: move)
                 }
 
+                QuitWeekSection(checks: checks, today: today, calendar: calendar)
+
                 Section("サインを足す") {
                     TextField("例: 朝活", text: $newSignName)
                     Button("足す", action: addSign)
@@ -128,6 +130,6 @@ struct SignsView: View {
 #if DEBUG
 #Preview {
     SignsView()
-        .modelContainer(for: [Sign.self, SignCheck.self], inMemory: true)
+        .modelContainer(for: [Sign.self, SignCheck.self, BusyItem.self, QuitRecord.self], inMemory: true)
 }
 #endif
