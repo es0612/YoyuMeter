@@ -45,6 +45,12 @@ struct SignsView: View {
 
                 QuitWeekSection(checks: checks, today: today, calendar: calendar)
 
+                Section("今日のマイルール") {
+                    NavigationLink("今日は「\(YoyuLevel.level(forPercentage: percentage).label)」。ルールを見る") {
+                        MyRulesView(checks: checks, today: today, calendar: calendar)
+                    }
+                }
+
                 Section("サインを足す") {
                     TextField("例: 朝活", text: $newSignName)
                     Button("足す", action: addSign)
@@ -130,6 +136,6 @@ struct SignsView: View {
 #if DEBUG
 #Preview {
     SignsView()
-        .modelContainer(for: [Sign.self, SignCheck.self, BusyItem.self, QuitRecord.self], inMemory: true)
+        .modelContainer(for: [Sign.self, SignCheck.self, BusyItem.self, QuitRecord.self, MyRule.self], inMemory: true)
 }
 #endif
