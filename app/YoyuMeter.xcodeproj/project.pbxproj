@@ -90,6 +90,7 @@
 			buildConfigurationList = 38EF567B4EB5400156DC314F /* Build configuration list for PBXNativeTarget "YoyuMeter" */;
 			buildPhases = (
 				89778F648B82EDD53EA35B6D /* Sources */,
+				8E4CC3CCC92958AF18A1FFE6 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -143,6 +144,16 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8E4CC3CCC92958AF18A1FFE6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		89778F648B82EDD53EA35B6D /* Sources */ = {
