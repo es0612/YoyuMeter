@@ -67,6 +67,40 @@ struct QuitSuggestionTests {
     }
 }
 
+// MARK: - 最初の画面の知らせ
+
+struct QuitNoticeTests {
+    // 12/29〜1/2 の 5 日のうち、できたのは 12/29 だけ。週の月曜は 12/28
+    private let today = day(2027, 1, 2, hour: 7)
+    private let records = checks(on: [day(2026, 12, 29)])
+
+    private func needsChoice(quits: [StubQuit] = [], checks: [StubCheck], since: Date?) -> Bool {
+        QuitWeekCalculator.needsChoice(quits: quits, checks: checks, trackingSince: since, today: today, calendar: tokyo)
+    }
+
+    @Test func サインが続いていなくて_今週まだ選んでいなければ知らせる() {
+        #expect(needsChoice(checks: records, since: day(2026, 12, 1)))
+    }
+
+    @Test func 今週もう選んでいれば知らせず_先週の分だけなら知らせる() {
+        let thisWeek = StubQuit(weekStart: day(2026, 12, 28), itemName: "夜のメール返信")
+        let lastWeek = StubQuit(weekStart: day(2026, 12, 21), itemName: "夜のメール返信")
+        #expect(!needsChoice(quits: [thisWeek], checks: records, since: day(2026, 12, 1)))
+        #expect(needsChoice(quits: [lastWeek], checks: records, since: day(2026, 12, 1)))
+    }
+
+    @Test func サインが続いていれば知らせない() {
+        let kept = checks(on: [day(2026, 12, 31), day(2027, 1, 1)])
+        #expect(!needsChoice(checks: kept, since: day(2026, 12, 1)))
+    }
+
+    @Test func 付け始めて5日たつまでは知らせない() {
+        #expect(!needsChoice(checks: [], since: nil))
+        #expect(!needsChoice(checks: [], since: day(2026, 12, 30, hour: 8))) // 4 日目
+        #expect(needsChoice(checks: [], since: day(2026, 12, 29, hour: 22))) // 5 日目
+    }
+}
+
 // MARK: - 週の切り替え
 
 struct QuitWeekBoundaryTests {
