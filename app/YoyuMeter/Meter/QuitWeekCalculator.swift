@@ -39,6 +39,23 @@ enum QuitWeekCalculator {
         missedDays(checks: checks, today: today, calendar: calendar) >= missedDaysThreshold
     }
 
+    /// サインが続かず、今週やめる 1 つもまだ選んでいないか（最初の画面の知らせに使う）。
+    /// 付け始めて `lookbackDays` 日たつまでは、記録が無いだけなので知らせない。`trackingSince` はいちばん古いサインを作った日時
+    static func needsChoice<Quit: QuitRecording, Check: SignCheckRecord>(
+        quits: [Quit],
+        checks: [Check],
+        trackingSince: Date?,
+        today: Date,
+        calendar: Calendar
+    ) -> Bool {
+        let end = calendar.startOfDay(for: today)
+        guard let trackingSince,
+              let firstDay = calendar.date(byAdding: .day, value: -(lookbackDays - 1), to: end),
+              calendar.startOfDay(for: trackingSince) <= firstDay else { return false }
+        return currentQuit(in: quits, today: today, calendar: calendar) == nil
+            && shouldSuggest(checks: checks, today: today, calendar: calendar)
+    }
+
     // MARK: 週
 
     /// `date` を含む週の月曜の 0 時（端末の「週の始まり」の設定によらず月曜）

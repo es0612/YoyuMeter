@@ -5,7 +5,6 @@ import SwiftData
 struct YoyuMeterApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Item.self,
             Sign.self,
             SignCheck.self,
             BusyItem.self,
