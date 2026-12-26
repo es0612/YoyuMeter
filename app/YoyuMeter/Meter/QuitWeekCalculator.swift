@@ -34,16 +34,11 @@ enum QuitWeekCalculator {
         }.count
     }
 
-    /// メーターが下がっていて、やめる 1 つを案内するか
-    static func shouldSuggest<Record: SignCheckRecord>(checks: [Record], today: Date, calendar: Calendar) -> Bool {
-        missedDays(checks: checks, today: today, calendar: calendar) >= missedDaysThreshold
-    }
-
-    /// サインが続かず、今週やめる 1 つもまだ選んでいないか（最初の画面の知らせに使う）。
-    /// 付け始めて `lookbackDays` 日たつまでは、記録が無いだけなので知らせない。`trackingSince` はいちばん古いサインを作った日時
-    static func needsChoice<Quit: QuitRecording, Check: SignCheckRecord>(
-        quits: [Quit],
-        checks: [Check],
+    /// メーターが下がっていて、やめる 1 つを案内するか。
+    /// 付け始めて `lookbackDays` 日たつまでは、記録が無いだけなので案内しない。
+    /// `trackingSince` はいちばん古いサインを作った日時。サインが 1 つも無ければ nil で、案内しない
+    static func shouldSuggest<Record: SignCheckRecord>(
+        checks: [Record],
         trackingSince: Date?,
         today: Date,
         calendar: Calendar
@@ -52,8 +47,20 @@ enum QuitWeekCalculator {
         guard let trackingSince,
               let firstDay = calendar.date(byAdding: .day, value: -(lookbackDays - 1), to: end),
               calendar.startOfDay(for: trackingSince) <= firstDay else { return false }
-        return currentQuit(in: quits, today: today, calendar: calendar) == nil
-            && shouldSuggest(checks: checks, today: today, calendar: calendar)
+        return missedDays(checks: checks, today: today, calendar: calendar) >= missedDaysThreshold
+    }
+
+    /// サインが続かず、今週やめる 1 つもまだ選んでいないか（最初の画面の知らせに使う）。
+    /// 「やめる」の画面の案内と同じ `shouldSuggest` で決める
+    static func needsChoice<Quit: QuitRecording, Check: SignCheckRecord>(
+        quits: [Quit],
+        checks: [Check],
+        trackingSince: Date?,
+        today: Date,
+        calendar: Calendar
+    ) -> Bool {
+        currentQuit(in: quits, today: today, calendar: calendar) == nil
+            && shouldSuggest(checks: checks, trackingSince: trackingSince, today: today, calendar: calendar)
     }
 
     // MARK: 週
