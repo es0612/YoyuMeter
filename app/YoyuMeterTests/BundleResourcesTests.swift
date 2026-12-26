@@ -3,10 +3,16 @@ import Testing
 
 /// アプリの .app にリソースが入っているかを守る。
 /// Resources の工程が無いと、ビルドもテストも通るのに PrivacyInfo.xcprivacy やアイコンが入らない（RipiKin #14 で見つかった）。
-/// アイコン画像を入れたら、Assets.car と Info.plist の CFBundleIcons もここで見る（画像が無いうちは Assets.car が作られない）。
 struct BundleResourcesTests {
     @Test func privacyManifestIsInAppBundle() {
         #expect(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy") != nil)
     }
 
+    /// アイコン画像が Assets.car に入り、Info.plist がそれを指していることを見る（画像を入れたのは 2026-12-26）。
+    @Test func appIconIsInAppBundle() throws {
+        #expect(Bundle.main.url(forResource: "Assets", withExtension: "car") != nil)
+        let icons = try #require(Bundle.main.infoDictionary?["CFBundleIcons"] as? [String: Any])
+        let primary = try #require(icons["CFBundlePrimaryIcon"] as? [String: Any])
+        #expect(primary["CFBundleIconName"] as? String == "AppIcon")
+    }
 }
