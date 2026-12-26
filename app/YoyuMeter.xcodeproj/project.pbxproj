@@ -127,11 +127,12 @@
 			};
 			buildConfigurationList = 506CE5CA9FA0AD64D0C99A28 /* Build configuration list for PBXProject "YoyuMeter" */;
 			compatibilityVersion = "Xcode 14.0";
-			developmentRegion = en;
+			developmentRegion = ja;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
 				en,
+				ja,
 			);
 			mainGroup = D5FA13FFEF00CCAA9FBFCF2D;
 			minimizedProjectReferenceProxies = 1;
