@@ -35,7 +35,12 @@ struct ContentView: View {
 
             NavigationStack {
                 List {
-                    QuitWeekSection(checks: checks, today: today, calendar: calendar)
+                    QuitWeekSection(
+                        checks: checks,
+                        trackingSince: signs.map(\.createdAt).min(),
+                        today: today,
+                        calendar: calendar
+                    )
                 }
                 .navigationTitle(AppTab.quit.title)
             }

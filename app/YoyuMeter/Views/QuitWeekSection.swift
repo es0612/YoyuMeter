@@ -4,6 +4,8 @@ import SwiftUI
 /// 今週やめる 1 つ（#3）: メーターが下がったら案内し、選んだものを週の終わりまで出す。翌週は、先週やめたものとメーターの前後を並べる。
 struct QuitWeekSection: View {
     let checks: [SignCheck]
+    /// いちばん古いサインを作った日時（使い始めの数日に案内を出さないため）。サインが無ければ nil
+    let trackingSince: Date?
     let today: Date
     let calendar: Calendar
 
@@ -32,7 +34,7 @@ struct QuitWeekSection: View {
                 NavigationLink("選び直す") {
                     BusyItemsView(today: today, calendar: calendar)
                 }
-            } else if QuitWeekCalculator.shouldSuggest(checks: checks, today: today, calendar: calendar) {
+            } else if QuitWeekCalculator.shouldSuggest(checks: checks, trackingSince: trackingSince, today: today, calendar: calendar) {
                 Text("直近 \(QuitWeekCalculator.lookbackDays) 日のうち \(missed) 日、サインができていません。いま忙しくしているものから、今週やめるものを 1 つ選びませんか")
                 NavigationLink("やめる 1 つを選ぶ") {
                     BusyItemsView(today: today, calendar: calendar)

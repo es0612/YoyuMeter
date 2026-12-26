@@ -42,14 +42,14 @@ struct QuitSuggestionTests {
         let today = day(2026, 12, 21, hour: 7)
         let records = checks(on: [day(2026, 12, 19)])
         #expect(QuitWeekCalculator.missedDays(checks: records, today: today, calendar: tokyo) == 4)
-        #expect(QuitWeekCalculator.shouldSuggest(checks: records, today: today, calendar: tokyo))
+        #expect(QuitWeekCalculator.shouldSuggest(checks: records, trackingSince: day(2026, 12, 1), today: today, calendar: tokyo))
     }
 
     @Test func できていない日が3日なら案内しない() {
         let today = day(2026, 12, 21, hour: 7)
         let records = checks(on: [day(2026, 12, 19), day(2026, 12, 20)])
         #expect(QuitWeekCalculator.missedDays(checks: records, today: today, calendar: tokyo) == 3)
-        #expect(!QuitWeekCalculator.shouldSuggest(checks: records, today: today, calendar: tokyo))
+        #expect(!QuitWeekCalculator.shouldSuggest(checks: records, trackingSince: day(2026, 12, 1), today: today, calendar: tokyo))
     }
 
     @Test func 直近5日より前の記録は数えない() {
@@ -64,6 +64,26 @@ struct QuitSuggestionTests {
         let today = day(2027, 1, 2, hour: 7)
         let records = checks(on: [day(2026, 12, 29), day(2026, 12, 28)])
         #expect(QuitWeekCalculator.missedDays(checks: records, today: today, calendar: tokyo) == 4)
+    }
+
+    @Test func サインを作ったその日は_付けても付けなくても案内しない() {
+        let today = day(2026, 12, 21, hour: 7)
+        let since = day(2026, 12, 21, hour: 6)
+        #expect(!QuitWeekCalculator.shouldSuggest(checks: [StubCheck](), trackingSince: since, today: today, calendar: tokyo))
+        #expect(!QuitWeekCalculator.shouldSuggest(checks: checks(on: [today]), trackingSince: since, today: today, calendar: tokyo))
+    }
+
+    @Test func 使い始めて4日目までは案内せず_5日目から案内する() {
+        // 年をまたぐ。2027-01-02 から見て 12/30 は 4 日目、12/29 は 5 日目
+        let today = day(2027, 1, 2, hour: 7)
+        let none = [StubCheck]()
+        #expect(!QuitWeekCalculator.shouldSuggest(checks: none, trackingSince: day(2026, 12, 30, hour: 0), today: today, calendar: tokyo))
+        #expect(QuitWeekCalculator.shouldSuggest(checks: none, trackingSince: day(2026, 12, 29, hour: 22), today: today, calendar: tokyo))
+    }
+
+    @Test func サインが1つも無ければ案内しない() {
+        let today = day(2026, 12, 21, hour: 7)
+        #expect(!QuitWeekCalculator.shouldSuggest(checks: [StubCheck](), trackingSince: nil, today: today, calendar: tokyo))
     }
 }
 
