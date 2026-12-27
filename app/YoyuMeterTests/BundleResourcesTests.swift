@@ -20,4 +20,9 @@ struct BundleResourcesTests {
     @Test func developmentLanguageIsJapanese() {
         #expect(Bundle.main.developmentLocalization == "ja")
     }
+
+    /// 暗号化の申告を Info.plist に書いておくと、TestFlight でビルドごとに「輸出コンプライアンス」を答えずに配れる（2026-12-27）。
+    @Test func declaresNoNonExemptEncryption() {
+        #expect(Bundle.main.infoDictionary?["ITSAppUsesNonExemptEncryption"] as? Bool == false)
+    }
 }
