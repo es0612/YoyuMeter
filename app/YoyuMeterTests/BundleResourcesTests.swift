@@ -15,4 +15,9 @@ struct BundleResourcesTests {
         let primary = try #require(icons["CFBundlePrimaryIcon"] as? [String: Any])
         #expect(primary["CFBundleIconName"] as? String == "AppIcon")
     }
+
+    /// 開発の言語が日本語でないと、日本語設定の端末でも「Edit」や日付など、システムが出す文字が英語になる（#16）。
+    @Test func developmentLanguageIsJapanese() {
+        #expect(Bundle.main.developmentLocalization == "ja")
+    }
 }
