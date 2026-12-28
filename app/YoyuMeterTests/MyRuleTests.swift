@@ -44,18 +44,18 @@ struct MyRuleModelTests {
         let container = try ModelContainer(for: MyRule.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let context = container.mainContext
         context.insert(MyRule(
-            name: "お酒",
-            ampleText: "2 杯まで",
-            normalText: "1 杯まで",
-            lowText: "今日は飲まない",
+            name: "夜の作業",
+            ampleText: "23 時まで",
+            normalText: "22 時まで",
+            lowText: "今日はしない",
             sortOrder: 0
         ))
         try context.save()
 
         let rule = try #require(try context.fetch(FetchDescriptor<MyRule>()).first)
-        #expect(rule.name == "お酒")
-        #expect(rule.text(for: .ample) == "2 杯まで")
-        #expect(rule.text(for: .normal) == "1 杯まで")
-        #expect(rule.text(for: .low) == "今日は飲まない")
+        #expect(rule.name == "夜の作業")
+        #expect(rule.text(for: .ample) == "23 時まで")
+        #expect(rule.text(for: .normal) == "22 時まで")
+        #expect(rule.text(for: .low) == "今日はしない")
     }
 }

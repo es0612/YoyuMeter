@@ -39,7 +39,7 @@ struct MyRulesView: View {
 
             Section(level == todayLevel ? "今日のマイルール" : "「\(level.label)」のときのマイルール") {
                 if rules.isEmpty {
-                    Text("お酒・新しい予定・夜の作業など、余裕で変えたいことを足してください")
+                    Text("夜の作業・新しい予定・スマホの時間など、余裕で変えたいことを足してください")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(rules) { rule in
@@ -126,16 +126,16 @@ private struct MyRuleEditor: View {
         NavigationStack {
             Form {
                 Section("何のルール？") {
-                    TextField("例: お酒", text: $name)
+                    TextField("例: 夜の作業", text: $name)
                 }
                 Section("余裕あり のとき") {
-                    TextField("例: 2 杯まで", text: $ampleText, axis: .vertical)
+                    TextField("例: 23 時まで", text: $ampleText, axis: .vertical)
                 }
                 Section("ふつう のとき") {
-                    TextField("例: 1 杯まで", text: $normalText, axis: .vertical)
+                    TextField("例: 22 時まで", text: $normalText, axis: .vertical)
                 }
                 Section("低い のとき") {
-                    TextField("例: 今日は飲まない", text: $lowText, axis: .vertical)
+                    TextField("例: 今日はしない", text: $lowText, axis: .vertical)
                 }
             }
             .navigationTitle(rule == nil ? "マイルールを足す" : "マイルールを直す")
