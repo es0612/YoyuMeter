@@ -15,6 +15,11 @@ struct SignsView: View {
     @Query private var quits: [QuitRecord]
 
     @State private var newSignName = ""
+    @State private var editMode: EditMode = .inactive
+    /// 名前を直しているサイン
+    @State private var renamingSign: Sign? = nil
+    /// 消してよいか確かめているサイン
+    @State private var pendingDeletion: PendingSignDeletion? = nil
 
     private let calendar = Calendar.current
 
@@ -28,23 +33,43 @@ struct SignsView: View {
                     meter(percentage: percentage, days: days)
                 }
 
-                Section("けさのサイン") {
+                Section {
                     if signs.isEmpty {
                         Text("余裕があるときだけ自然にできている行動を、下で 1〜3 個決めてください")
                             .foregroundStyle(.secondary)
                     }
                     ForEach(signs) { sign in
-                        let checked = MeterCalculator.isChecked(signID: sign.id, on: today, in: checks, calendar: calendar)
-                        Button {
-                            toggle(sign, on: today)
-                        } label: {
-                            Label(sign.name, systemImage: checked ? "checkmark.circle.fill" : "circle")
-                                .frame(minHeight: 44)
+                        if editMode.isEditing {
+                            // 編集の間だけ、押すと名前を直せる（朝の 1 タップと取り違えないように分ける。#15）
+                            Button {
+                                renamingSign = sign
+                            } label: {
+                                Label(sign.name, systemImage: "pencil")
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                    .contentShape(Rectangle())
+                            }
+                            // 編集中の List の行でも押せるように、ボタン自身にタップを受けさせる
+                            .buttonStyle(.borderless)
+                            .accessibilityHint("押すと名前を直せます")
+                        } else {
+                            let checked = MeterCalculator.isChecked(signID: sign.id, on: today, in: checks, calendar: calendar)
+                            Button {
+                                toggle(sign, on: today)
+                            } label: {
+                                Label(sign.name, systemImage: checked ? "checkmark.circle.fill" : "circle")
+                                    .frame(minHeight: 44)
+                            }
+                            .accessibilityValue(checked ? "できた" : "まだ")
                         }
-                        .accessibilityValue(checked ? "できた" : "まだ")
                     }
-                    .onDelete(perform: delete)
+                    .onDelete(perform: requestDelete)
                     .onMove(perform: move)
+                } header: {
+                    Text("けさのサイン")
+                } footer: {
+                    if editMode.isEditing && !signs.isEmpty {
+                        Text("名前を押すと直せます。過去の記録はそのまま残ります")
+                    }
                 }
 
                 // 付け忘れたきのうの分（#22）。きのうの記録が 1 つも無いときだけ出す
@@ -106,7 +131,21 @@ struct SignsView: View {
             .toolbar {
                 EditButton()
             }
+            .sheet(item: $renamingSign) { sign in
+                SignRenameEditor(sign: sign, signs: signs)
+            }
+            .alert(
+                "「\(pendingDeletion?.name ?? "")」を消しますか？",
+                isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
+                presenting: pendingDeletion
+            ) { pending in
+                Button("消す", role: .destructive) { confirmDelete(pending) }
+                Button("やめる", role: .cancel) {}
+            } message: { _ in
+                Text(SignEditing.deleteWarning)
+            }
         }
+        .environment(\.editMode, $editMode)
     }
 
     private func meter(percentage: Int, days: [MeterDay]) -> some View {
@@ -155,21 +194,90 @@ struct SignsView: View {
         newSignName = ""
     }
 
-    private func delete(at offsets: IndexSet) {
-        for index in offsets {
-            let sign = signs[index]
-            // 消したサインの記録も消す（ほかのサインの記録で、その日は「できた」のまま残る）
-            for check in checks where check.signID == sign.id {
-                modelContext.delete(check)
+    /// 記録のあるサインは確かめてから消す。記録が無ければメーターは変わらないので、そのまま消す
+    private func requestDelete(at offsets: IndexSet) {
+        for sign in offsets.map({ signs[$0] }) {
+            if SignEditing.needsDeleteConfirmation(signID: sign.id, checks: checks) {
+                pendingDeletion = PendingSignDeletion(id: sign.id, name: sign.name)
+            } else {
+                SignEditing.delete(sign, checks: checks, in: modelContext)
             }
-            modelContext.delete(sign)
         }
+    }
+
+    private func confirmDelete(_ pending: PendingSignDeletion) {
+        guard let sign = signs.first(where: { $0.id == pending.id }) else { return }
+        SignEditing.delete(sign, checks: checks, in: modelContext)
     }
 
     private func move(from source: IndexSet, to destination: Int) {
         for (order, sign) in SignRoster.moved(signs, from: source, to: destination).enumerated() {
             sign.sortOrder = order
         }
+    }
+}
+
+/// 消してよいか確かめている 1 つ。消したあとにモデルを読まないよう、ID と名前だけを写しておく
+private struct PendingSignDeletion: Identifiable {
+    let id: UUID
+    let name: String
+}
+
+/// サインの名前を直す（#15）。ID は変えないので、記録とメーターはそのまま
+private struct SignRenameEditor: View {
+    let sign: Sign
+    /// 同じ名前を断るための、いまの全部のサイン
+    let signs: [Sign]
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var name: String
+
+    init(sign: Sign, signs: [Sign]) {
+        self.sign = sign
+        self.signs = signs
+        _name = State(initialValue: sign.name)
+    }
+
+    var body: some View {
+        let check = SignEditing.checkName(name, others: signs.filter { $0.id != sign.id }.map(\.name))
+
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("例: 朝活", text: $name)
+                        .frame(minHeight: 44)
+                } footer: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if let message = check.message {
+                            Text(message)
+                                .foregroundStyle(.red)
+                        }
+                        Text("これまでの記録とメーターは、そのまま引き継ぎます")
+                    }
+                }
+            }
+            .navigationTitle("サインの名前を直す")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("やめる") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存", action: save)
+                        .disabled(!canSave(check))
+                }
+            }
+        }
+    }
+
+    private func canSave(_ check: SignRenameCheck) -> Bool {
+        if case .ok = check { return true }
+        return false
+    }
+
+    private func save() {
+        guard SignEditing.rename(sign, to: name, among: signs) else { return }
+        dismiss()
     }
 }
 
