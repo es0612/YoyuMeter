@@ -75,7 +75,8 @@ struct SignEditingWithSwiftDataTests {
         let id = fixture.morning.id
         #expect(try fixture.percentage() == 29) // 7 日のうち 2 日
 
-        #expect(SignEditing.rename(fixture.morning, to: "朝に 10 分書く", among: try fixture.signs()))
+        let signs = try fixture.signs()
+        #expect(SignEditing.rename(fixture.morning, to: "朝に 10 分書く", among: signs))
         try fixture.context.save()
 
         #expect(try fixture.signs().map(\.name) == ["朝に 10 分書く", "早起き"])
@@ -86,8 +87,9 @@ struct SignEditingWithSwiftDataTests {
 
     @Test func 断った名前では何も変わらない() throws {
         let fixture = try makeFixture()
-        #expect(!SignEditing.rename(fixture.morning, to: "早起き", among: try fixture.signs()))
-        #expect(!SignEditing.rename(fixture.morning, to: " ", among: try fixture.signs()))
+        let signs = try fixture.signs()
+        #expect(!SignEditing.rename(fixture.morning, to: "早起き", among: signs))
+        #expect(!SignEditing.rename(fixture.morning, to: " ", among: signs))
         #expect(fixture.morning.name == "朝活")
     }
 
