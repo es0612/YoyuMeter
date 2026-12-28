@@ -40,6 +40,7 @@ struct SignRenameCheckTests {
 /// 記録のある 2 つのサイン（朝活: 12/30・1/2、早起き: 1/2）で確かめる。今日は 1/3
 @MainActor
 struct SignEditingWithSwiftDataTests {
+    @MainActor
     private struct Fixture {
         let container: ModelContainer
         let morning: Sign
