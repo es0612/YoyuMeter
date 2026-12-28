@@ -47,6 +47,30 @@ struct SignsView: View {
                     .onMove(perform: move)
                 }
 
+                // 付け忘れたきのうの分（#22）。きのうの記録が 1 つも無いときだけ出す
+                if let yesterday = YesterdayCatchUp.dayToOffer(
+                    checks: checks,
+                    trackingSince: signs.map(\.createdAt).min(),
+                    today: today,
+                    calendar: calendar
+                ) {
+                    Section {
+                        ForEach(signs) { sign in
+                            Button {
+                                toggle(sign, on: yesterday)
+                            } label: {
+                                Label("\(sign.name) を付ける", systemImage: "circle")
+                                    .frame(minHeight: 44)
+                            }
+                            .accessibilityLabel("きのうの \(sign.name) を付ける")
+                        }
+                    } header: {
+                        Text("きのうの分を付ける")
+                    } footer: {
+                        Text("きのうアプリを開き忘れた日に。できなかった日はそのままで")
+                    }
+                }
+
                 Section("今日") {
                     // メーターが下がったことに、最初の画面で気づけるようにする（選ぶのは「やめる」のタブ）
                     if QuitWeekCalculator.needsChoice(
