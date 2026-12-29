@@ -41,8 +41,13 @@ struct SignSetupView: View {
                         Button {
                             draft.use(example)
                         } label: {
-                            Label(example, systemImage: "plus.circle")
-                                .frame(minHeight: 44)
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Image(systemName: "plus.circle")
+                                    .accessibilityHidden(true)
+                                Text(example)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            .frame(minHeight: 44)
                         }
                         .disabled(!draft.canUse(example))
                     }

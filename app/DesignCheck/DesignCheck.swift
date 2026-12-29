@@ -17,7 +17,12 @@ final class DesignCheck: XCTestCase {
         launch()
         app.buttons["編集"].firstMatch.tap()
         shoot("edit")
-        press("label == '朝活（話す・書く）'")
+        // 編集中の行はボタンとして見えないことがあるので、名前の文字の所を押す。開いたかは題で確かめる
+        let name = NSPredicate(format: "label == '朝活（話す・書く）'")
+        let found = app.descendants(matching: .any).matching(name).allElementsBoundByIndex
+        print("[EDIT]", found.map { "\($0.elementType.rawValue) hittable=\($0.isHittable) \($0.frame)" })
+        found.last(where: { $0.isHittable })?.tap()
+        XCTAssertTrue(app.navigationBars["サインの名前を直す"].waitForExistence(timeout: 5), "名前を直す画面が開かない")
         shoot("rename")
     }
     @MainActor func testSetup() {
