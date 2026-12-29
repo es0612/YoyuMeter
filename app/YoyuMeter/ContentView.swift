@@ -33,17 +33,12 @@ struct ContentView: View {
                 .tabItem { label(.signs) }
                 .tag(AppTab.signs)
 
-            NavigationStack {
-                List {
-                    QuitWeekSection(
-                        checks: checks,
-                        trackingSince: signs.map(\.createdAt).min(),
-                        today: today,
-                        calendar: calendar
-                    )
-                }
-                .navigationTitle(AppTab.quit.title)
-            }
+            QuitView(
+                checks: checks,
+                trackingSince: signs.map(\.createdAt).min(),
+                today: today,
+                calendar: calendar
+            )
             .tabItem { label(.quit) }
             .tag(AppTab.quit)
 
@@ -53,6 +48,7 @@ struct ContentView: View {
             .tabItem { label(.rules) }
             .tag(AppTab.rules)
         }
+        .tint(AppPalette.accentText.color)
     }
 
     private func label(_ tab: AppTab) -> some View {

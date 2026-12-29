@@ -23,25 +23,29 @@ struct MyRulesView: View {
 
         List {
             Section {
-                Text(YoyuLevel.todayMessage(percentage: percentage))
-                    .font(.headline)
-                Picker("余裕の段", selection: Binding(get: { level }, set: { selectedLevel = $0 })) {
-                    ForEach(YoyuLevel.allCases) { level in
-                        Text(level.label).tag(level)
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("今日は「\(todayLevel.label)」")
+                            .font(.largeTitle.weight(.black))
+                            .foregroundStyle(AppPalette.ink.color)
+                        Text("直近 \(MeterCalculator.windowDays) 日で \(percentage)%。余裕に合わせて、ルールが変わります")
+                            .font(.subheadline)
+                            .foregroundStyle(AppPalette.inkSoft.color)
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(YoyuLevel.todayMessage(percentage: percentage))
+                    LevelPicker(level: level) { selectedLevel = $0 == todayLevel ? nil : $0 }
                 }
-                .pickerStyle(.segmented)
-                if level != todayLevel {
-                    Button("今日の段に戻す") {
-                        selectedLevel = nil
-                    }
-                }
+                .padding(.vertical, 8)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
 
             Section(level == todayLevel ? "今日のマイルール" : "「\(level.label)」のときのマイルール") {
                 if rules.isEmpty {
                     Text("夜の作業・新しい予定・スマホの時間など、余裕で変えたいことを足してください")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppPalette.inkSoft.color)
                 }
                 ForEach(rules) { rule in
                     Button {
@@ -54,14 +58,20 @@ struct MyRulesView: View {
                 }
                 .onDelete(perform: delete)
             }
+            .listRowBackground(AppPalette.card.color)
 
             Section {
                 Button("マイルールを足す") {
                     isAdding = true
                 }
+                .font(.body.weight(.bold))
+                .frame(minHeight: 44)
             }
+            .listRowBackground(AppPalette.card.color)
         }
-        .navigationTitle("今日のマイルール")
+        .appListBackground()
+        .navigationTitle(AppTab.rules.title)
+        .navigationBarTitleDisplayMode(.inline)
         .saveFailureAlert(isPresented: $saveFailed)
         .sheet(isPresented: $isAdding) {
             MyRuleEditor(rule: nil, nextOrder: (rules.map(\.sortOrder).max() ?? -1) + 1)
@@ -88,19 +98,52 @@ private struct MyRuleRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(name)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(AppPalette.accentText.color)
             if text.isEmpty {
                 Text("この段のルールはまだ書いていません")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppPalette.inkSoft.color)
             } else {
                 Text(text)
-                    .font(.title3.bold())
+                    .font(.title2.weight(.black))
+                    .foregroundStyle(AppPalette.ink.color)
             }
         }
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// 余裕の段の切り替え。左から低い・ふつう・余裕ありで、メーターの目盛りと同じ並び
+private struct LevelPicker: View {
+    let level: YoyuLevel
+    let onSelect: (YoyuLevel) -> Void
+
+    var body: some View {
+        HStack(spacing: AppMetrics.gap) {
+            ForEach([YoyuLevel.low, .normal, .ample]) { item in
+                let isOn = item == level
+                Button {
+                    onSelect(item)
+                } label: {
+                    Text(item.label)
+                        .font(.body.weight(.bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .foregroundStyle((isOn ? AppPalette.page : AppPalette.ink).color)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background((isOn ? AppPalette.ink : AppPalette.card).color, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                // List の 1 行の中に 3 つ並ぶので、行ではなくボタンがタップを受ける
+                .buttonStyle(.borderless)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("余裕の段")
     }
 }
 
@@ -133,17 +176,26 @@ private struct MyRuleEditor: View {
             Form {
                 Section("何のルール？") {
                     TextField("例: 夜の作業", text: $name)
+                        .frame(minHeight: 44)
+                        .listRowBackground(AppPalette.card.color)
                 }
                 Section("余裕あり のとき") {
                     TextField("例: 23 時まで", text: $ampleText, axis: .vertical)
+                        .frame(minHeight: 44)
+                        .listRowBackground(AppPalette.card.color)
                 }
                 Section("ふつう のとき") {
                     TextField("例: 22 時まで", text: $normalText, axis: .vertical)
+                        .frame(minHeight: 44)
+                        .listRowBackground(AppPalette.card.color)
                 }
                 Section("低い のとき") {
                     TextField("例: 今日はしない", text: $lowText, axis: .vertical)
+                        .frame(minHeight: 44)
+                        .listRowBackground(AppPalette.card.color)
                 }
             }
+            .appListBackground()
             .saveFailureAlert(isPresented: $saveFailed)
             .navigationTitle(rule == nil ? "マイルールを足す" : "マイルールを直す")
             .navigationBarTitleDisplayMode(.inline)
@@ -157,6 +209,7 @@ private struct MyRuleEditor: View {
                 }
             }
         }
+        .tint(AppPalette.accentText.color)
     }
 
     private func save() {

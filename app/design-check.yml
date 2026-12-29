@@ -1,0 +1,49 @@
+# ストア用の画像を撮るときだけ使う XcodeGen の設定。.github/workflows/screenshots.yml が使う。
+# できる StoreShots.xcodeproj はコミットしない。アプリの設定の元は、これまでどおり YoyuMeter.xcodeproj だけ。
+name: StoreShots
+options:
+  deploymentTarget:
+    iOS: "18.0"
+  developmentLanguage: ja
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  StoreShots:
+    type: application
+    platform: iOS
+    sources:
+      - path: YoyuMeter
+        excludes:
+          - YoyuMeterApp.swift
+      - path: StoreShots/App
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.asapapalab.YoyuMeter.StoreShots
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  StoreShotsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: DesignCheck
+    dependencies:
+      - target: StoreShots
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.asapapalab.YoyuMeter.StoreShotsUITests
+schemes:
+  StoreShots:
+    build:
+      targets:
+        StoreShots: all
+        StoreShotsUITests: [test]
+    test:
+      targets:
+        - StoreShotsUITests
