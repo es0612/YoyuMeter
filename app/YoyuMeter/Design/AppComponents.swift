@@ -98,9 +98,11 @@ extension View {
             .frame(maxWidth: .infinity)
     }
 
-    /// `List`・`Form` の地を、アプリの地の色にする
+    /// `List`・`Form` の地を、アプリの地の色にする。iPad では、ほかの画面と同じ幅に寄せる
     func appListBackground() -> some View {
         scrollContentBackground(.hidden)
+            .frame(maxWidth: AppMetrics.maxContentWidth + 40)
+            .frame(maxWidth: .infinity)
             .background(AppPalette.page.color)
     }
 }
