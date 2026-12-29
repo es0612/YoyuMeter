@@ -21,6 +21,7 @@ struct AppPaletteTests {
         Pair(name: "押せる文字/地", front: AppPalette.accentText, back: AppPalette.page),
         Pair(name: "押せる文字/札", front: AppPalette.accentText, back: AppPalette.card),
         Pair(name: "珊瑚の上の文字", front: AppPalette.onCoral, back: AppPalette.coral),
+        Pair(name: "まだ押せないボタン", front: AppPalette.ink, back: AppPalette.quiet),
         Pair(name: "夜の文字/地", front: AppPalette.onNight, back: AppPalette.night),
         Pair(name: "夜の文字/札", front: AppPalette.onNight, back: AppPalette.nightCard),
         Pair(name: "夜の補助/地", front: AppPalette.onNightSoft, back: AppPalette.night),

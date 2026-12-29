@@ -4,6 +4,7 @@ import SwiftUI
 /// サインの編集（#15）: 名前を直す・並べ替える・消す・足す。朝の 1 タップと取り違えないよう、別の画面に分ける。
 struct SignEditorView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Sign.sortOrder) private var signs: [Sign]
     @Query private var checks: [SignCheck]
@@ -23,10 +24,21 @@ struct SignEditorView: View {
                         Button {
                             renamingSign = sign
                         } label: {
-                            Label(sign.name, systemImage: "pencil")
-                                .foregroundStyle(AppPalette.ink.color)
-                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                                .contentShape(Rectangle())
+                            HStack(spacing: AppMetrics.gap) {
+                                Text(sign.name)
+                                    .foregroundStyle(AppPalette.ink.color)
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                // 文字を大きくしているときは、名前の幅を先に取る
+                                if !typeSize.isAccessibilitySize {
+                                    Image(systemName: "pencil")
+                                        .foregroundStyle(AppPalette.accentText.color)
+                                        .accessibilityHidden(true)
+                                }
+                            }
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                         }
                         // 編集中の List の行でも押せるように、ボタン自身にタップを受けさせる
                         .buttonStyle(.borderless)

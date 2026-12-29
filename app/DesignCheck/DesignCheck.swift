@@ -8,7 +8,7 @@ final class DesignCheck: XCTestCase {
     @MainActor func testSigns() {
         launch()
         shoot("signs")
-        app.buttons["朝活（話す・書く）"].firstMatch.tap()
+        press("label == '朝活（話す・書く）'")
         shoot("signs-checked")
         app.swipeUp()
         shoot("signs-bottom")
@@ -17,16 +17,16 @@ final class DesignCheck: XCTestCase {
         launch()
         app.buttons["編集"].firstMatch.tap()
         shoot("edit")
-        app.buttons.matching(NSPredicate(format: "label CONTAINS '朝活'")).firstMatch.tap()
+        press("label == '朝活（話す・書く）'")
         shoot("rename")
     }
     @MainActor func testSetup() {
         launch(["-NoSample"])
         shoot("setup")
-        app.buttons["朝活（話す・書く）"].firstMatch.tap()
-        app.swipeUp()
+        press("label == '朝活（話す・書く）'")
+        for _ in 0..<4 { app.swipeUp() }
         shoot("setup-bottom")
-        app.buttons["このサインで始める"].firstMatch.tap()
+        press("label == 'このサインで始める'")
         shoot("signs-first-day")
         tab("やめる"); shoot("quit-empty")
         tab("マイルール"); shoot("rules-empty")
@@ -35,7 +35,7 @@ final class DesignCheck: XCTestCase {
         launch()
         tab("やめる")
         shoot("quit")
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH '夜のメール返信'")).firstMatch.tap()
+        press("label BEGINSWITH '夜のメール返信'")
         shoot("quit-picked")
         app.buttons["「夜のメール返信」を今週やめる"].firstMatch.tap()
         shoot("quit-decided")
@@ -48,9 +48,9 @@ final class DesignCheck: XCTestCase {
         launch()
         tab("マイルール")
         shoot("rules")
-        app.buttons["余裕あり"].firstMatch.tap()
+        press("label == '余裕あり'")
         shoot("rules-ample")
-        app.buttons["マイルールを足す"].firstMatch.tap()
+        press("label == 'マイルールを足す'")
         shoot("rule-new")
     }
 
@@ -66,6 +66,16 @@ final class DesignCheck: XCTestCase {
     @MainActor private func tab(_ title: String) {
         let bar = app.tabBars.buttons[title].firstMatch
         if bar.waitForExistence(timeout: 20) { bar.tap() } else { app.buttons[title].firstMatch.tap() }
+    }
+    /// 見えるところまで送ってから押す
+    @MainActor private func press(_ predicate: String) {
+        // シートの後ろにも同じ名前のボタンがあるので、押せるものだけを選ぶ
+        for _ in 0..<8 {
+            let found = app.buttons.matching(NSPredicate(format: predicate)).allElementsBoundByIndex
+            if let button = found.last(where: { $0.isHittable }) { return button.tap() }
+            app.swipeUp(velocity: .slow)
+        }
+        XCTFail("ボタンが無い: \(predicate)")
     }
     @MainActor private func shoot(_ name: String) {
         Thread.sleep(forTimeInterval: 1.5)

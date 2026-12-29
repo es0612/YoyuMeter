@@ -128,7 +128,12 @@ struct QuitView: View {
         } label: {
             Text(selected.map { "「\($0.name)」を今週やめる" } ?? "やめるものを 1 つ選ぶ")
         }
-        .buttonStyle(PrimaryButtonStyle(fill: AppPalette.onNight, text: AppPalette.night))
+        .buttonStyle(PrimaryButtonStyle(
+            fill: AppPalette.onNight,
+            text: AppPalette.night,
+            offFill: AppPalette.nightCard,
+            offText: AppPalette.onNightSoft
+        ))
         .disabled(selected == nil)
         .contentColumn()
         .padding(.vertical, 12)

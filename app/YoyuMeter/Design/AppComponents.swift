@@ -13,27 +13,29 @@ enum AppMetrics {
 struct PrimaryButtonStyle: ButtonStyle {
     var fill: Tone = AppPalette.coral
     var text: Tone = AppPalette.onCoral
+    /// まだ押せないときの地と文字。何をすれば押せるかが書いてあるので、薄くせずに読ませる
+    var offFill: Tone = AppPalette.quiet
+    var offText: Tone = AppPalette.ink
 
     func makeBody(configuration: Configuration) -> some View {
-        Face(configuration: configuration, fill: fill, text: text)
+        Face(configuration: configuration, style: self)
     }
 
     private struct Face: View {
         let configuration: Configuration
-        let fill: Tone
-        let text: Tone
+        let style: PrimaryButtonStyle
         @Environment(\.isEnabled) private var isEnabled
 
         var body: some View {
             configuration.label
                 .font(.headline.weight(.black))
                 .multilineTextAlignment(.center)
-                .foregroundStyle(text.color)
+                .foregroundStyle((isEnabled ? style.text : style.offText).color)
                 .padding(.horizontal, 24)
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, minHeight: 60)
-                .background(fill.color, in: Capsule())
-                .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.4)
+                .background((isEnabled ? style.fill : style.offFill).color, in: Capsule())
+                .opacity(configuration.isPressed ? 0.8 : 1)
                 .scaleEffect(configuration.isPressed ? 0.98 : 1)
         }
     }

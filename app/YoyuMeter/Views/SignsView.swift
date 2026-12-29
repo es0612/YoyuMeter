@@ -18,6 +18,8 @@ struct SignsView: View {
     @State private var saveFailed = false
     /// サインを付けた回数（手ざわりを返すきっかけ）
     @State private var checkedCount = 0
+    /// 小さい iPhone か横向き。メーターを小さくして、開いてすぐ「けさ、できた？」が見えるようにする
+    @State private var isShort = false
 
     private let calendar = Calendar.current
 
@@ -62,6 +64,7 @@ struct SignsView: View {
                 .contentColumn()
                 .padding(.bottom, AppMetrics.section)
             }
+            .onGeometryChange(for: Bool.self) { $0.size.height < 620 } action: { isShort = $0 }
             .background(AppPalette.page.color)
             .navigationTitle("よゆうメーター")
             .navigationBarTitleDisplayMode(.inline)
@@ -77,8 +80,9 @@ struct SignsView: View {
     }
 
     private func meter(percentage: Int, days: [MeterDay]) -> some View {
-        VStack(spacing: 16) {
+        VStack(spacing: isShort ? 12 : 16) {
             MeterGaugeView(percentage: percentage)
+                .frame(maxWidth: isShort ? 248 : nil)
 
             VStack(spacing: 4) {
                 Text("今日は「\(YoyuLevel.level(forPercentage: percentage).label)」")

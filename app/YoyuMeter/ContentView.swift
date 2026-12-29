@@ -49,6 +49,8 @@ struct ContentView: View {
             .tag(AppTab.rules)
         }
         .tint(AppPalette.accentText.color)
+        // 「やめる」はいつも暗い画面。下のタブと上の時計も暗い表示にそろえ、読めるようにする
+        .preferredColorScheme(selectedTab == .quit ? .dark : nil)
     }
 
     private func label(_ tab: AppTab) -> some View {
