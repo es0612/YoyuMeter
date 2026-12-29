@@ -1,0 +1,151 @@
+# ストア用の画像を GitHub の Mac で撮り、一言を付けて、起動したブランチの docs/store/screenshots/ にコミットする。
+# 撮り方か文言を変えて main 以外に push すると動く（手動起動もできる）。画面を変えた版を出す前に撮り直す。
+name: screenshots
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - app/StoreShots/**
+      - app/screenshots.yml
+      - docs/store/screenshots/compose.swift
+      - .github/workflows/screenshots.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shoot:
+    if: github.ref_name != 'main'
+    # Intel（macos-26-intel）では iPhone 17 Pro Max が 1 時間たっても起動しなかった（2026-12-29）。
+    # Apple シリコンの Mac は混むと借りられないことがある。そのときは時間をおいて動かし直す
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Generate project
+        working-directory: app
+        run: xcodegen generate --spec screenshots.yml
+
+      - name: Build
+        working-directory: app
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project StoreShots.xcodeproj -scheme StoreShots \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGN_IDENTITY=- 2>&1 | tail -n 60
+
+      # iPhone 6.9 インチと iPad 13 インチ。時計は 6:40 にそろえる
+      - name: Shoot
+        working-directory: app
+        run: |
+          set -o pipefail
+          # 起動し終わらないときに、ジョブの上限まで待ち続けない
+          boot() {
+            xcrun simctl boot "$1"
+            perl -e 'alarm shift; exec @ARGV' 600 xcrun simctl bootstatus "$1" -b | tail -n 5
+          }
+          shoot() {
+            local kind="$1" prefix="$2" udid
+            udid=$(xcrun simctl list devices available -j | python3 -I -c '
+          import json, re, sys
+          devices = json.load(sys.stdin)["devices"]
+          def version(rt):
+              m = re.search(r"iOS-(\d+)(?:-(\d+))?", rt)
+              return (int(m.group(1)), int(m.group(2) or 0)) if m else (-1, -1)
+          found = [d["udid"] for r in sorted((r for r in devices if "iOS" in r), key=version, reverse=True)
+                   for d in devices[r] if d["name"].startswith(sys.argv[1])]
+          print(found[0]) if found else sys.exit("no simulator: " + sys.argv[1])
+          ' "$prefix")
+            echo "$kind: $udid"
+            boot "$udid"
+            # iPad は上の帯に日付が出るので、端末の言葉も日本語にして起動し直す
+            if [ "$kind" = ipad ]; then
+              xcrun simctl spawn "$udid" defaults write -g AppleLanguages -array ja
+              xcrun simctl spawn "$udid" defaults write -g AppleLocale ja_JP
+              xcrun simctl shutdown "$udid"
+              boot "$udid"
+            fi
+            xcrun simctl status_bar "$udid" override --time 6:40 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+            xcodebuild test-without-building \
+              -project StoreShots.xcodeproj -scheme StoreShots \
+              -destination "platform=iOS Simulator,id=$udid" \
+              -derivedDataPath "$RUNNER_TEMP/dd" \
+              -parallel-testing-enabled NO \
+              -resultBundlePath "$RUNNER_TEMP/$kind.xcresult" > "$RUNNER_TEMP/$kind.log" 2>&1 || result=1
+            grep -E 'error:|Test Case|TEST EXECUTE' "$RUNNER_TEMP/$kind.log" || true
+            xcrun simctl shutdown "$udid"
+          }
+          result=0
+          shoot iphone 'iPhone 17 Pro Max'
+          shoot ipad 'iPad Pro 13-inch'
+          exit "$result"
+
+      # 1 枚でも撮れていれば取り出す（途中で止まっても、撮れた分と止まった画面を見られるように）
+      - name: Export and compose
+        if: ${{ !cancelled() }}
+        run: |
+          missing=0
+          set +e
+          for kind in iphone ipad; do
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$kind.xcresult" --output-path "$RUNNER_TEMP/$kind"
+            mkdir -p "docs/store/screenshots/raw/$kind"
+            python3 -I - "$RUNNER_TEMP/$kind" "docs/store/screenshots/raw/$kind" <<'PY'
+          import json, pathlib, shutil, sys
+          source, target = map(pathlib.Path, sys.argv[1:])
+          names = {"1-signs", "2-setup", "3-quit", "4-rules"}
+          (target / "failure.png").unlink(missing_ok=True)
+          done = set()
+          for test in json.loads((source / "manifest.json").read_text()):
+              for a in test["attachments"]:
+                  name = a["suggestedHumanReadableName"].split("_")[0]
+                  if name in names | {"failure"}:
+                      shutil.copy(source / a["exportedFileName"], target / f"{name}.png")
+                      done.add(name)
+          sys.exit(f"missing: {names - done}" if names - done else 0)
+          PY
+            [ "$?" = 0 ] || missing=1
+          done
+          [ "$missing" = 0 ] || exit 1
+          set -e
+          swift docs/store/screenshots/compose.swift
+          sips -g pixelWidth -g pixelHeight -g hasAlpha docs/store/screenshots/i*/*.png
+
+      # 失敗したときに、どの画面で止まったかを見られるようにする
+      - name: Keep results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcresult
+          path: ${{ runner.temp }}/*.xcresult
+          retention-days: 3
+          if-no-files-found: ignore
+
+      - name: Commit images
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/store/screenshots
+          if git diff --cached --quiet; then
+            echo 'images unchanged'
+            exit 0
+          fi
+          git commit -m "chore: ストア用の画像を撮る（screenshots ワークフロー）"
+          # 撮っている間に同じブランチへ入ったコミットの上に載せる
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
