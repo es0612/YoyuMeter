@@ -42,8 +42,6 @@ struct SignEditorView: View {
                         }
                         // 編集中の List の行でも押せるように、ボタン自身にタップを受けさせる
                         .buttonStyle(.borderless)
-                        // 並べ替え中の行では、読み上げに「ボタン」と伝わらないことがあるので、はっきり付ける
-                        .accessibilityAddTraits(.isButton)
                         .accessibilityHint("押すと名前を直せます")
                     }
                     .onDelete(perform: requestDelete)
