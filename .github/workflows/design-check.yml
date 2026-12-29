@@ -40,7 +40,7 @@ jobs:
           set -o pipefail
           xcodebuild test -project app/YoyuMeter.xcodeproj -scheme YoyuMeter -destination "platform=iOS Simulator,id=$PRO" \
             -resultBundlePath "$RUNNER_TEMP/unit.xcresult" > "$RUNNER_TEMP/unit.log" 2>&1 || bad=1
-          grep -E 'error:|✘|TEST (SUCCEEDED|FAILED)' "$RUNNER_TEMP/unit.log" | sort -u | head -60
+          { grep -E '\.swift:.*error:|✘|TEST (SUCCEEDED|FAILED)' "$RUNNER_TEMP/unit.log" | sort -u | head -60; } || true
           xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/unit.xcresult" | python3 -I -c 'import json,sys; s=json.load(sys.stdin); print(s["result"], "passed", s["passedTests"], "failed", s["failedTests"])' || true
           exit "${bad:-0}"
       - name: Build
@@ -63,7 +63,7 @@ jobs:
             TEST_RUNNER_TEXT_SIZE="$size" xcodebuild test-without-building -project StoreShots.xcodeproj -scheme StoreShots \
               -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO \
               -resultBundlePath "$RUNNER_TEMP/$kind.xcresult" > "$RUNNER_TEMP/$kind.log" 2>&1 || true
-            grep -E 'error:|TEST EXECUTE' "$RUNNER_TEMP/$kind.log" | sort -u | head -20
+            grep -E '\.swift:.*error:|TEST EXECUTE' "$RUNNER_TEMP/$kind.log" | sort -u | head -20
             xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$kind.xcresult" --output-path "$RUNNER_TEMP/$kind"
             python3 -I - "$RUNNER_TEMP/$kind" "$RUNNER_TEMP/out/$kind" <<'PY'
           import json, pathlib, shutil, sys
