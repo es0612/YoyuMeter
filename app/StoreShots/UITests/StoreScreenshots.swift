@@ -27,8 +27,8 @@ final class StoreScreenshots: XCTestCase {
     func testQuit() {
         launch()
         openTab("やめる")
-        tapButton("label == 'やめる 1 つを選ぶ'")
-        expectText("label == '夜のメール返信'")
+        tapButton("label BEGINSWITH '夜のメール返信'")
+        expectText("label == '「夜のメール返信」を今週やめる'")
         shoot("3-quit")
     }
 

@@ -11,12 +11,13 @@ struct Shot { let name: String; let lines: [String]; let background: RGB; let te
 
 struct Device { let name: String; let width: Int; let height: Int; let maxFont: CGFloat; let corner: CGFloat }
 
-let blue: RGB = (0.05, 0.38, 0.78), mist: RGB = (0.76, 0.88, 0.98), ink: RGB = (0.08, 0.13, 0.22), white: RGB = (1, 1, 1)
+// 色はアプリの AppPalette と同じ（珊瑚・生成り・墨）
+let coral: RGB = (1, 0.459, 0.345), sand: RGB = (0.89, 0.85, 0.77), ink: RGB = (0.141, 0.129, 0.118)
 let shots = [
-    Shot(name: "1-signs", lines: ["余裕の減りに、", "早めに気づく"], background: blue, text: white),
-    Shot(name: "2-setup", lines: ["余裕のサインは、", "自分で決める"], background: mist, text: ink),
-    Shot(name: "3-quit", lines: ["今週やめるのは、", "1つだけ"], background: blue, text: white),
-    Shot(name: "4-rules", lines: ["余裕に合わせて、", "ルールを変える"], background: mist, text: ink),
+    Shot(name: "1-signs", lines: ["余裕の減りに、", "早めに気づく"], background: coral, text: ink),
+    Shot(name: "2-setup", lines: ["余裕のサインは、", "自分で決める"], background: sand, text: ink),
+    Shot(name: "3-quit", lines: ["今週やめるのは、", "1つだけ"], background: coral, text: ink),
+    Shot(name: "4-rules", lines: ["余裕に合わせて、", "ルールを変える"], background: sand, text: ink),
 ]
 let devices = [
     Device(name: "iphone", width: 1320, height: 2868, maxFont: 0.108, corner: 0.08),
