@@ -129,8 +129,13 @@ struct SignsView: View {
             }
             .navigationTitle("よゆうメーター")
             .toolbar {
-                EditButton()
+                // EditButton は使わず、行の表示と同じ `editMode` を直接切り替える
+                Button(editMode.isEditing ? "完了" : "編集") {
+                    withAnimation { editMode = editMode.isEditing ? .inactive : .active }
+                }
             }
+            // NavigationStack の外に付けると中の List に届かず、行が編集中に変わらない（#15）
+            .environment(\.editMode, $editMode)
             .sheet(item: $renamingSign) { sign in
                 SignRenameEditor(sign: sign, signs: signs)
             }
@@ -145,7 +150,6 @@ struct SignsView: View {
                 Text(SignEditing.deleteWarning)
             }
         }
-        .environment(\.editMode, $editMode)
     }
 
     private func meter(percentage: Int, days: [MeterDay]) -> some View {
