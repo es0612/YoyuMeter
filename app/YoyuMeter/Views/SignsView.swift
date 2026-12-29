@@ -20,6 +20,7 @@ struct SignsView: View {
     @State private var renamingSign: Sign? = nil
     /// 消してよいか確かめているサイン
     @State private var pendingDeletion: PendingSignDeletion? = nil
+    @State private var saveFailed = false
 
     private let calendar = Calendar.current
 
@@ -149,6 +150,7 @@ struct SignsView: View {
             } message: { _ in
                 Text(SignEditing.deleteWarning)
             }
+            .saveFailureAlert(isPresented: $saveFailed)
         }
     }
 
@@ -181,21 +183,33 @@ struct SignsView: View {
 
     private func toggle(_ sign: Sign, on today: Date) {
         let matching = checks.filter { $0.signID == sign.id && calendar.isDate($0.day, inSameDayAs: today) }
-        if matching.isEmpty {
-            modelContext.insert(SignCheck(day: calendar.startOfDay(for: today), signID: sign.id))
-        } else {
-            for check in matching {
-                modelContext.delete(check)
+        write {
+            if matching.isEmpty {
+                modelContext.insert(SignCheck(day: calendar.startOfDay(for: today), signID: sign.id))
+            } else {
+                for check in matching {
+                    modelContext.delete(check)
+                }
             }
         }
+    }
+
+    /// 変更してすぐ保存する。失敗したら知らせる（#29）
+    @discardableResult
+    private func write(_ change: () -> Void) -> Bool {
+        let saved = Persist.perform(in: modelContext, change)
+        if !saved { saveFailed = true }
+        return saved
     }
 
     private func addSign() {
         guard SignRoster.canAdd(currentCount: signs.count),
               let name = SignRoster.cleanedName(newSignName) else { return }
         let nextOrder = (signs.map(\.sortOrder).max() ?? -1) + 1
-        modelContext.insert(Sign(name: name, sortOrder: nextOrder))
-        newSignName = ""
+        // 失敗したときは、書いた名前を残す
+        if write({ modelContext.insert(Sign(name: name, sortOrder: nextOrder)) }) {
+            newSignName = ""
+        }
     }
 
     /// 記録のあるサインは確かめてから消す。記録が無ければメーターは変わらないので、そのまま消す
@@ -204,19 +218,21 @@ struct SignsView: View {
             if SignEditing.needsDeleteConfirmation(signID: sign.id, checks: checks) {
                 pendingDeletion = PendingSignDeletion(id: sign.id, name: sign.name)
             } else {
-                SignEditing.delete(sign, checks: checks, in: modelContext)
+                write { SignEditing.delete(sign, checks: checks, in: modelContext) }
             }
         }
     }
 
     private func confirmDelete(_ pending: PendingSignDeletion) {
         guard let sign = signs.first(where: { $0.id == pending.id }) else { return }
-        SignEditing.delete(sign, checks: checks, in: modelContext)
+        write { SignEditing.delete(sign, checks: checks, in: modelContext) }
     }
 
     private func move(from source: IndexSet, to destination: Int) {
-        for (order, sign) in SignRoster.moved(signs, from: source, to: destination).enumerated() {
-            sign.sortOrder = order
+        write {
+            for (order, sign) in SignRoster.moved(signs, from: source, to: destination).enumerated() {
+                sign.sortOrder = order
+            }
         }
     }
 }
@@ -233,8 +249,10 @@ private struct SignRenameEditor: View {
     /// 同じ名前を断るための、いまの全部のサイン
     let signs: [Sign]
 
+    @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
+    @State private var saveFailed = false
 
     init(sign: Sign, signs: [Sign]) {
         self.sign = sign
@@ -260,6 +278,7 @@ private struct SignRenameEditor: View {
                     }
                 }
             }
+            .saveFailureAlert(isPresented: $saveFailed)
             .navigationTitle("サインの名前を直す")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -280,8 +299,15 @@ private struct SignRenameEditor: View {
     }
 
     private func save() {
-        guard SignEditing.rename(sign, to: name, among: signs) else { return }
-        dismiss()
+        var renamed = false
+        let saved = Persist.perform(in: modelContext) {
+            renamed = SignEditing.rename(sign, to: name, among: signs)
+        }
+        if !saved {
+            saveFailed = true
+        } else if renamed {
+            dismiss()
+        }
     }
 }
 

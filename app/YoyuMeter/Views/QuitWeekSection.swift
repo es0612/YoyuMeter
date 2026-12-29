@@ -59,6 +59,7 @@ struct BusyItemsView: View {
 
     @State private var newName = ""
     @State private var newFrequency = ""
+    @State private var saveFailed = false
 
     var body: some View {
         List {
@@ -98,27 +99,44 @@ struct BusyItemsView: View {
             }
         }
         .navigationTitle("やめる 1 つ")
+        .saveFailureAlert(isPresented: $saveFailed)
     }
 
     private func choose(_ item: BusyItem) {
-        try? QuitChooser.choose(item, today: today, calendar: calendar, context: modelContext)
-        dismiss()
+        let saved = Persist.perform(in: modelContext) {
+            try QuitChooser.choose(item, today: today, calendar: calendar, context: modelContext)
+        }
+        if saved {
+            dismiss()
+        } else {
+            saveFailed = true
+        }
     }
 
     private func add() {
         guard let name = SignRoster.cleanedName(newName) else { return }
         let nextOrder = (items.map(\.sortOrder).max() ?? -1) + 1
         let note = newFrequency.trimmingCharacters(in: .whitespacesAndNewlines)
-        modelContext.insert(BusyItem(name: name, frequencyNote: note, sortOrder: nextOrder))
+        let saved = Persist.perform(in: modelContext) {
+            modelContext.insert(BusyItem(name: name, frequencyNote: note, sortOrder: nextOrder))
+        }
+        guard saved else {
+            // 書いた文字は残す
+            saveFailed = true
+            return
+        }
         newName = ""
         newFrequency = ""
     }
 
     private func delete(at offsets: IndexSet) {
-        for index in offsets {
-            // 過去の「やめる」の記録は名前を持っているので、消しても残る
-            modelContext.delete(items[index])
+        let saved = Persist.perform(in: modelContext) {
+            for index in offsets {
+                // 過去の「やめる」の記録は名前を持っているので、消しても残る
+                modelContext.delete(items[index])
+            }
         }
+        if !saved { saveFailed = true }
     }
 }
 
