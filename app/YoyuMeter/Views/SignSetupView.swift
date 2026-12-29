@@ -5,6 +5,7 @@ import SwiftUI
 struct SignSetupView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var draft = SignSetupDraft()
+    @State private var saveFailed = false
 
     var body: some View {
         NavigationStack {
@@ -45,13 +46,17 @@ struct SignSetupView: View {
                 }
             }
             .navigationTitle("サインを決める")
+            .saveFailureAlert(isPresented: $saveFailed)
         }
     }
 
     private func start() {
-        for (order, name) in draft.cleanedNames.enumerated() {
-            modelContext.insert(Sign(name: name, sortOrder: order))
+        let saved = Persist.perform(in: modelContext) {
+            for (order, name) in draft.cleanedNames.enumerated() {
+                modelContext.insert(Sign(name: name, sortOrder: order))
+            }
         }
+        if !saved { saveFailed = true }
     }
 }
 

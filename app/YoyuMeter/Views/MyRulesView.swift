@@ -14,6 +14,7 @@ struct MyRulesView: View {
     @State private var selectedLevel: YoyuLevel? = nil
     @State private var isAdding = false
     @State private var editingRule: MyRule? = nil
+    @State private var saveFailed = false
 
     var body: some View {
         let percentage = MeterCalculator.percentage(checks: checks, today: today, calendar: calendar)
@@ -61,6 +62,7 @@ struct MyRulesView: View {
             }
         }
         .navigationTitle("今日のマイルール")
+        .saveFailureAlert(isPresented: $saveFailed)
         .sheet(isPresented: $isAdding) {
             MyRuleEditor(rule: nil, nextOrder: (rules.map(\.sortOrder).max() ?? -1) + 1)
         }
@@ -70,9 +72,12 @@ struct MyRulesView: View {
     }
 
     private func delete(at offsets: IndexSet) {
-        for index in offsets {
-            modelContext.delete(rules[index])
+        let saved = Persist.perform(in: modelContext) {
+            for index in offsets {
+                modelContext.delete(rules[index])
+            }
         }
+        if !saved { saveFailed = true }
     }
 }
 
@@ -112,6 +117,7 @@ private struct MyRuleEditor: View {
     @State private var ampleText: String
     @State private var normalText: String
     @State private var lowText: String
+    @State private var saveFailed = false
 
     init(rule: MyRule?, nextOrder: Int) {
         self.rule = rule
@@ -138,6 +144,7 @@ private struct MyRuleEditor: View {
                     TextField("例: 今日はしない", text: $lowText, axis: .vertical)
                 }
             }
+            .saveFailureAlert(isPresented: $saveFailed)
             .navigationTitle(rule == nil ? "マイルールを足す" : "マイルールを直す")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -154,15 +161,21 @@ private struct MyRuleEditor: View {
 
     private func save() {
         guard let cleanedName = SignRoster.cleanedName(name) else { return }
-        let target = rule ?? MyRule(name: cleanedName, sortOrder: nextOrder)
-        target.name = cleanedName
-        target.ampleText = SignRoster.cleanedName(ampleText) ?? ""
-        target.normalText = SignRoster.cleanedName(normalText) ?? ""
-        target.lowText = SignRoster.cleanedName(lowText) ?? ""
-        if rule == nil {
-            modelContext.insert(target)
+        let saved = Persist.perform(in: modelContext) {
+            let target = rule ?? MyRule(name: cleanedName, sortOrder: nextOrder)
+            target.name = cleanedName
+            target.ampleText = SignRoster.cleanedName(ampleText) ?? ""
+            target.normalText = SignRoster.cleanedName(normalText) ?? ""
+            target.lowText = SignRoster.cleanedName(lowText) ?? ""
+            if rule == nil {
+                modelContext.insert(target)
+            }
         }
-        dismiss()
+        if saved {
+            dismiss()
+        } else {
+            saveFailed = true
+        }
     }
 }
 
