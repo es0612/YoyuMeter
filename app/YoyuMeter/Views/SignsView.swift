@@ -20,6 +20,9 @@ struct SignsView: View {
     @State private var saveFailed = false
     /// きのうの分として付けたばかりの 1 件（#35）。画面を離れるか、アプリを閉じると忘れる
     @State private var yesterdayAddition: YesterdayAddition? = nil
+    /// きのうの分の行が入れ替わった回数と、直後でタップを受け付けないあいだか
+    @State private var swapCount = 0
+    @State private var isSettling = false
     /// サインを付けた回数（手ざわりを返すきっかけ）
     @State private var checkedCount = 0
     /// 小さい iPhone か横向き。メーターを小さくして、開いてすぐ「けさ、できた？」が見えるようにする
@@ -74,6 +77,7 @@ struct SignsView: View {
                 }
                 .contentColumn()
                 .padding(.bottom, AppMetrics.section)
+                .allowsHitTesting(!isSettling)
             }
             .onGeometryChange(for: Bool.self) { $0.size.height < 620 } action: { isShort = $0 }
             .background(AppPalette.page.color)
@@ -87,6 +91,11 @@ struct SignsView: View {
             }
             .saveFailureAlert(isPresented: $saveFailed)
             .sensoryFeedback(.success, trigger: checkedCount)
+        }
+        .task(id: swapCount) {
+            // 途中で画面を離れたら、戻ったときにもう一度ここから始まって解ける
+            guard isSettling, (try? await Task.sleep(for: YesterdayCatchUp.settleTime)) != nil else { return }
+            isSettling = false
         }
         // 取り消せるのは付けた直後だけ。ほかのタブへ移るか、アプリを閉じたら消す
         .onDisappear { yesterdayAddition = nil }
@@ -246,15 +255,22 @@ struct SignsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private func settle() {
+        isSettling = true
+        swapCount += 1
+    }
+
     private func addYesterday(_ sign: Sign, on yesterday: Date) {
         guard toggle(sign, on: yesterday) else { return }
         yesterdayAddition = YesterdayAddition(signID: sign.id, day: yesterday)
+        settle()
         AccessibilityNotification.Announcement("きのうの \(sign.name) を付けました。取り消せます").post()
     }
 
     private func undoYesterday(_ sign: Sign, on yesterday: Date) {
         guard toggle(sign, on: yesterday) else { return }
         yesterdayAddition = nil
+        settle()
         AccessibilityNotification.Announcement("きのうの \(sign.name) を取り消しました").post()
     }
 

@@ -10,6 +10,10 @@ struct YesterdayAddition: Equatable, Sendable {
 /// 付け忘れたきのうの分を、次の朝に付けられるようにする（#22 の案 (a)）。
 /// 過去を広く直せるようにはせず、きのう 1 日だけ、記録が 1 つも無いときに限る。
 enum YesterdayCatchUp {
+    /// 行が入れ替わった直後に、タップを受け付けない長さ。すばやく 2 回押したとき、2 回目が
+    /// 同じ場所に来た「取り消す」やほかのボタンに当たらないようにする（間隔は 0.3〜0.5 秒ほど）
+    static let settleTime = Duration.milliseconds(600)
+
     /// きのうの分を付ける行を出す日。出さないときは nil
     /// - Parameters:
     ///   - trackingSince: いちばん古いサインを作った時刻。サインが無ければ nil
