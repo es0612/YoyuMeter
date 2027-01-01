@@ -1,0 +1,80 @@
+import XCTest
+
+/// 主な操作を、本物の画面で人と同じ順に押して確かめる（automation-loop #39）。
+/// ユニットテストでは見えない「押しても動かない」を、マージの前に見つけるためのもの。
+/// 増やすほど遅く不安定になるので、3 本くらいまでに絞る。見本は `app/StoreShots/App/ShotsApp.swift` が入れる。
+final class OperationTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    /// 編集 → 名前を押す → 直す → 保存 → けさの画面の名前が変わる。
+    /// PR #27 では、ユニットテストは全部通ったのに、名前を押しても直す画面が開かなかった。
+    @MainActor
+    func testRenameSign() throws {
+        launch()
+        let oldName = "子どもより先に起きる", newName = oldName + "2"
+
+        try tapButton("編集")
+        try require(app.buttons["完了"], "編集が始まらない")
+        try tapButton(oldName)
+        let editor = app.navigationBars["サインの名前を直す"]
+        try require(editor, "名前を押しても、直す画面が開かない")
+        shoot("1-rename")
+
+        let field = app.textFields.firstMatch
+        try require(field, "名前の欄が無い")
+        // 字の終わりより右を押して、うしろに足す
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        field.typeText("2")
+        try tapButton("保存")
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 10), "保存しても、直す画面が閉じない")
+        try tapButton("完了")
+        try require(button(newName), "けさの画面の名前が変わっていない")
+        XCTAssertFalse(button(oldName).exists, "前の名前が残っている")
+        shoot("2-saved")
+    }
+
+    @MainActor
+    private func launch() {
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
+        app.launch()
+    }
+
+    @MainActor
+    private func button(_ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    @MainActor
+    private func tapButton(_ label: String) throws {
+        let target = button(label)
+        try require(target, "ボタンが無い: \(label)")
+        target.tap()
+    }
+
+    /// 出てくるまで待つ。出なければ、そのときの画面と部品の名前を残して止める
+    @MainActor
+    private func require(_ element: XCUIElement, _ message: String) throws {
+        if element.waitForExistence(timeout: 15) { return }
+        shoot("failure")
+        let labels = (app.buttons.allElementsBoundByIndex + app.staticTexts.allElementsBoundByIndex).map(\.label)
+        XCTFail("\(message) / 画面: \(labels)")
+        throw Stopped()
+    }
+
+    private struct Stopped: Error {}
+
+    @MainActor
+    private func shoot(_ name: String) {
+        Thread.sleep(forTimeInterval: 1) // 画面の切り替わりが終わるのを待つ
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

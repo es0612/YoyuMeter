@@ -1,0 +1,27 @@
+# 主な操作を 1 回ずつ押して確かめる UI テストの XcodeGen 設定（automation-loop #39）。.github/workflows/operations.yml が使う。
+# アプリの側は、ストア用の画像と同じ StoreShots（本物の画面＋メモリの中だけの見本）を使う。
+# できる Operations.xcodeproj はコミットしない。アプリの設定の元は、これまでどおり YoyuMeter.xcodeproj だけ。
+include:
+  - screenshots.yml
+name: Operations
+targets:
+  OperationUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: OperationTests
+    dependencies:
+      - target: StoreShots
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.asapapalab.YoyuMeter.OperationUITests
+schemes:
+  Operations:
+    build:
+      targets:
+        StoreShots: all
+        OperationUITests: [test]
+    test:
+      targets:
+        - OperationUITests

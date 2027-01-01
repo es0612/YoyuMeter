@@ -1,0 +1,149 @@
+# 画面を変える PR で、主な操作（app/OperationTests）を本物の画面で 1 回ずつ押して確かめる（automation-loop #39）。
+# いまは結果を出すだけで、赤でもマージは止めない（必須チェックにしていない）。
+# 画面の写真は、この実行のページの下の Artifacts「operations」か、ログの「Images」（base64 の JPEG）で見る。
+#
+# 新しい操作を足したら、手動起動（Actions → Operations → Run workflow）の app_ref に直す前のコミットを入れ、
+# 前のコードでちゃんと落ちることを確かめる。このときは「落ちたら成功」になる。
+name: Operations
+
+on:
+  pull_request:
+    paths:
+      - app/YoyuMeter/**/*View.swift
+      - app/YoyuMeter/App/**
+      - app/YoyuMeter/Design/**
+      - app/YoyuMeter/Views/**
+      - app/OperationTests/**
+      - app/StoreShots/App/**
+      - app/operations.yml
+      - app/screenshots.yml
+      - .github/workflows/operations.yml
+  workflow_dispatch:
+    inputs:
+      app_ref:
+        description: 'このコミットの app/YoyuMeter で流し、テストが落ちたら成功にする（空なら、いまのコードで流す）'
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: operations-${{ github.ref }}-${{ inputs.app_ref }}
+  cancel-in-progress: true
+
+jobs:
+  operations:
+    # Apple シリコンの Mac は混むと借りられないことがある（約 15 分で打ち切り）。そのときは時間をおいて動かし直す
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      APP_REF: ${{ inputs.app_ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Use older app code
+        if: env.APP_REF != ''
+        run: |
+          git fetch --depth=1 origin "$APP_REF"
+          git rm -rq app/YoyuMeter
+          git checkout FETCH_HEAD -- app/YoyuMeter
+
+      - name: Install XcodeGen
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate --spec app/operations.yml
+
+      - name: Pick iPhone simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -I -c '
+          import json, re, sys
+          devices = json.load(sys.stdin)["devices"]
+          def version(rt):
+              m = re.search(r"iOS-(\d+)(?:-(\d+))?", rt)
+              return (int(m.group(1)), int(m.group(2) or 0)) if m else (-1, -1)
+          for runtime in sorted((r for r in devices if "iOS" in r), key=version, reverse=True):
+              for d in sorted(devices[runtime], key=lambda d: d["name"]):
+                  if d["name"].startswith("iPhone"):
+                      print(d["udid"]); sys.exit(0)
+          sys.exit("no iPhone simulator found")
+          ')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl list devices available | grep "$UDID"
+
+      - name: Build
+        working-directory: app
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project Operations.xcodeproj -scheme Operations \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGN_IDENTITY=- 2>&1 | tail -n 60
+
+      # テストの合否は次の Result で決める
+      - name: Run
+        working-directory: app
+        run: |
+          xcodebuild test-without-building \
+            -project Operations.xcodeproj -scheme Operations \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/Operations.xcresult" > "$RUNNER_TEMP/test.log" 2>&1 || true
+          grep -E 'error:|Test Case|TEST EXECUTE' "$RUNNER_TEMP/test.log" || tail -n 40 "$RUNNER_TEMP/test.log"
+
+      - name: Images
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Operations.xcresult" --output-path "$RUNNER_TEMP/raw"
+          mkdir -p "$RUNNER_TEMP/images"
+          python3 -I - "$RUNNER_TEMP/raw" "$RUNNER_TEMP/images" <<'PY'
+          import json, pathlib, shutil, sys
+          source, target = map(pathlib.Path, sys.argv[1:])
+          for test in json.loads((source / "manifest.json").read_text()):
+              name = test["testIdentifier"].split("/")[-1].strip("()")
+              for a in test["attachments"]:
+                  if a["exportedFileName"].endswith(".png"):
+                      shutil.copy(source / a["exportedFileName"], target / f'{name}-{a["suggestedHumanReadableName"].split("_")[0]}.png')
+          PY
+          # クラウドのセッションは Artifacts を取れないので、小さくした画像をログにも出す
+          for f in "$RUNNER_TEMP"/images/*.png; do
+            sips -s format jpeg -s formatOptions 50 -Z 900 "$f" --out "$RUNNER_TEMP/small.jpg" > /dev/null
+            echo "::group::image $(basename "$f" .png).jpg"
+            base64 -i "$RUNNER_TEMP/small.jpg"
+            echo "::endgroup::"
+          done
+
+      - name: Upload images
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: operations
+          path: ${{ runner.temp }}/images
+          retention-days: 14
+          if-no-files-found: ignore
+
+      # 合格の表示だけで判断しないよう、件数を出す（0 件なら落とす）
+      - name: Result
+        if: ${{ !cancelled() }}
+        run: |
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/Operations.xcresult" | python3 -I -c '
+          import json, os, sys
+          s = json.load(sys.stdin)
+          passed, failed = s.get("passedTests", 0), s.get("failedTests", 0)
+          lines = [f"主な操作: {passed} 本が動き、{failed} 本が動かない"]
+          lines += ["- {}: {}".format(f.get("testIdentifierString"), str(f.get("failureText"))[:500]) for f in s.get("testFailures", [])]
+          old = os.environ["APP_REF"]
+          if old:
+              lines.append(f"（{old} のコードで流した。落ちたら成功）")
+          print("\n".join(lines))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("\n".join(lines) + "\n")
+          if passed + failed == 0:
+              sys.exit("0 tests ran")
+          sys.exit(0 if bool(failed) == bool(old) else 1)
+          '
