@@ -1,6 +1,6 @@
 # よゆうメーター: App Store に出す文と申告
 
-- 作った日: 2026-12-28。2026-12-29 に夜間の改善（#15）に合わせて直した。状態: 1.0 (3) は 2027-01-01 に審査を通り、公開した（タグ `v1.0`）。次は 1.1 (4)（新しい見た目。まだビルドしていない）。1.0 のときは、App Store Connect（ASC）には、この文書のとおり入れて読み戻した
+- 作った日: 2026-12-28。2026-12-29 に夜間の改善（#15）に合わせて直した。状態: 1.0 (3) は 2027-01-01 に審査を通り、公開した（タグ `v1.0`）。次は 1.1 (4)（新しい見た目と、きのうの分の「取り消す」。まだビルドしていない）。1.0 のときは、App Store Connect（ASC）には、この文書のとおり入れて読み戻した
 - 元にしたもの: main の dce2026 のコードと `docs/concept.md`。アプリ ID 6852593729、Bundle ID com.asapapalab.YoyuMeter
 - ページの公開は 2026-12-28 に shinya がカードで OK。ASC への入力と審査への提出も、2026-12-29 に shinya がカードで OK。審査に通った後の公開は、別に OK をもらう
 - 形は、さかいめ（es0612/Sakaime の `docs/store/`）にそろえた
@@ -121,14 +121,19 @@
 
 ## 12. 審査のためのメモ
 
-最初から使い方を入れ、実機の画面収録（1 分 38 秒、iPhone 16 Pro・iOS 27.3.1）も付けた。収録は、提出したビルドと同じコードから作った撮影用の版で撮り、審査メモの最後に英語でそう書いた。
+1.0 では、最初から使い方を入れ、実機の画面収録（1 分 38 秒、iPhone 16 Pro・iOS 27.3.1）も付けた。収録は、提出したビルドと同じコードから作った撮影用の版で撮り、審査メモの最後に英語でそう書いた。
+
+1.1 では次の 2 つを直す。下の文は 1.1 の画面に合わせてある。
+
+- 3 の手順（「やめる」の画面のボタンの名前が変わった）
+- 最後に足した画面収録の説明を消す。収録は古い見た目で、新しい版には引き継がれない
 
 > Yoyu Meter (よゆうメーター, "breathing-room meter") helps busy people notice when they are running out of slack. Users choose one to three things they only manage to do when life is not too busy, and check them off each morning. No sign-in or setup is needed.
 >
 > How to use:
 > 1. On first launch, tap one or more examples, or type your own, then tap "このサインで始める" (start with these signs).
 > 2. On the first tab, tap a sign to mark it as done today. The meter shows the share of the last 7 days with at least one sign done.
-> 3. On the second tab, tap "忙しくしているものを並べておく" (list what keeps you busy), add an item, and tap "今週やめる" (stop this week).
+> 3. On the second tab, tap "忙しくしているものを足す" (add what keeps you busy), type an item, tap "足す" (add) and "完了" (done). Then select the item and tap the button at the bottom that ends with "今週やめる" (stop this week).
 > 4. On the third tab, tap "マイルールを足す" (add a rule) and write a rule for each level. The rule for today's level is shown. The segmented control previews the other levels.
 >
 > The message suggesting that the user stop one thing appears only from the fifth day of use, when 4 or more of the last 5 days were missed, so it does not appear on a new install.
@@ -139,14 +144,20 @@
 >
 > External services: None. The app uses only Apple frameworks (SwiftUI and SwiftData). There are no third-party SDKs, servers, analytics, ads, in-app purchases, or AI services. The app works the same in every region, and its interface is in Japanese.
 
-## 13. 1.1 の「このバージョンの新機能」（案。絵文字は使わない）
+## 13. 1.1 の「このバージョンの新機能」（絵文字は使わない）
 
 見た目を、アイコンに合わせて新しくしました。
 
 ・最初の画面で、大きなメーターの針が、いまの余裕を見せます
 ・直近7日の記録が、丸で並んで見えます
 ・「やめる」は、今週やめる1つを選びやすい画面にしました
+・きのうの分を押し間違えても、付けた直後なら取り消せるようになりました
 
 これまでの記録は、そのまま使えます。メーターの計算のしかたは変わりません。
 
-1.1 に #35（きのうの分の押し間違いを取り消す）も入れるときは、1 行足す。ストア画像は 5 章の新しい 4 枚に差し替える。
+## 14. 1.1 を出すときの手順
+
+- ストア画像を、5 章の新しい 4 枚（iPhone・iPad）に差し替える。#35 の「取り消す」は画像に写らないので、撮り直しは要らない
+- 説明文・キーワード・プロモーション用テキストは 1.0 のまま
+- 実機で見ること: 1.0 から更新しても記録が残る、きのうの分を「付ける → 取り消す」、VoiceOver での読まれ方
+- 公開した後に、サポートのページ（`gh-pages`）へ、「よくある質問」の「付け忘れた」の変更を反映する
