@@ -71,12 +71,11 @@ final class OperationTests: XCTestCase {
     }
 
     /// 編集中の一覧で、名前の書いてある所を押す。
-    /// 編集中の行の名前はボタンとして見つからないので、同じ行の「削除」の高さで、画面のまん中あたりを押す
+    /// 編集中の行は、行全体が「削除、<名前>」というボタンとして見えるので、その高さで、名前のあるあたりを押す
     @MainActor
     private func tapEditingRow(_ name: String) throws {
         let delete = button("削除、\(name)")
         try require(delete, "編集中の行が無い: \(name)")
-        print("DUMP-BEGIN\n\(app.debugDescription)\nDUMP-END")
         Thread.sleep(forTimeInterval: 1) // 一覧が編集の形に変わり終わるのを待つ
         app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: app.windows.firstMatch.frame.width * 0.45, dy: delete.frame.midY)).tap()
@@ -101,7 +100,7 @@ final class OperationTests: XCTestCase {
     /// 落ちたときの画面を残す
     @MainActor
     private func shootFailure() {
-        if let run = testRun, !run.hasSucceeded { shoot("failure") }
+        if (testRun?.totalFailureCount ?? 0) > 0 { shoot("failure") }
     }
 
     @MainActor
