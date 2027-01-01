@@ -76,6 +76,7 @@ final class OperationTests: XCTestCase {
     private func tapEditingRow(_ name: String) throws {
         let delete = button("削除、\(name)")
         try require(delete, "編集中の行が無い: \(name)")
+        print("DUMP-BEGIN\n\(app.debugDescription)\nDUMP-END")
         Thread.sleep(forTimeInterval: 1) // 一覧が編集の形に変わり終わるのを待つ
         app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: app.windows.firstMatch.frame.width * 0.45, dy: delete.frame.midY)).tap()
