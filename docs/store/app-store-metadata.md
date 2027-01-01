@@ -1,6 +1,6 @@
 # よゆうメーター: App Store に出す文と申告
 
-- 作った日: 2026-12-28。2026-12-29 に夜間の改善（#15）に合わせて直した。状態: 2026-12-29 19:18 に 1.0 (3) を審査に提出し、「審査待ち」。App Store Connect（ASC）には、この文書のとおり入れて読み戻した
+- 作った日: 2026-12-28。2026-12-29 に夜間の改善（#15）に合わせて直した。状態: 1.0 (3) は 2027-01-01 に審査を通り、公開した（タグ `v1.0`）。次は 1.1 (4)（新しい見た目。まだビルドしていない）。1.0 のときは、App Store Connect（ASC）には、この文書のとおり入れて読み戻した
 - 元にしたもの: main の dce2026 のコードと `docs/concept.md`。アプリ ID 6852593729、Bundle ID com.asapapalab.YoyuMeter
 - ページの公開は 2026-12-28 に shinya がカードで OK。ASC への入力と審査への提出も、2026-12-29 に shinya がカードで OK。審査に通った後の公開は、別に OK をもらう
 - 形は、さかいめ（es0612/Sakaime の `docs/store/`）にそろえた
@@ -111,7 +111,7 @@
 | 著作権 | 2026 AsaPapaLab |
 | サインイン | 不要 |
 | Mac・Vision Pro での配信 | しない |
-| 版 | 1.0 (3)（main の 6bbacfc） |
+| 版 | 公開中: 1.0 (3)（main の 6bbacfc）／次: 1.1 (4) |
 
 ## 11. 決めたことと、残っていること
 
@@ -138,3 +138,15 @@
 > Privacy: The app makes no network connections. All records stay on the device.
 >
 > External services: None. The app uses only Apple frameworks (SwiftUI and SwiftData). There are no third-party SDKs, servers, analytics, ads, in-app purchases, or AI services. The app works the same in every region, and its interface is in Japanese.
+
+## 13. 1.1 の「このバージョンの新機能」（案。絵文字は使わない）
+
+見た目を、アイコンに合わせて新しくしました。
+
+・最初の画面で、大きなメーターの針が、いまの余裕を見せます
+・直近7日の記録が、丸で並んで見えます
+・「やめる」は、今週やめる1つを選びやすい画面にしました
+
+これまでの記録は、そのまま使えます。メーターの計算のしかたは変わりません。
+
+1.1 に #35（きのうの分の押し間違いを取り消す）も入れるときは、1 行足す。ストア画像は 5 章の新しい 4 枚に差し替える。
