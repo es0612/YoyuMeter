@@ -23,7 +23,7 @@ final class OperationTests: XCTestCase {
 
         try tapButton("編集")
         try require(app.buttons["完了"], "編集が始まらない")
-        try tapButton(oldName)
+        try tapEditingRow(oldName)
         let editor = app.navigationBars["サインの名前を直す"]
         try require(editor, "名前を押しても、直す画面が開かない")
         shoot("1-rename")
@@ -68,6 +68,17 @@ final class OperationTests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.5)
         }
         try stop("押せるボタンが無い: \(label)")
+    }
+
+    /// 編集中の一覧で、名前の書いてある所を押す。
+    /// 編集中の行の名前はボタンとして見つからないので、同じ行の「削除」の高さで、画面のまん中あたりを押す
+    @MainActor
+    private func tapEditingRow(_ name: String) throws {
+        let delete = button("削除、\(name)")
+        try require(delete, "編集中の行が無い: \(name)")
+        Thread.sleep(forTimeInterval: 1) // 一覧が編集の形に変わり終わるのを待つ
+        app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: app.windows.firstMatch.frame.width * 0.45, dy: delete.frame.midY)).tap()
     }
 
     /// 出てくるまで待つ。出なければ止める
