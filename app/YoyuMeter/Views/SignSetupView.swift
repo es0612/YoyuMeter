@@ -11,10 +11,21 @@ struct SignSetupView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("余裕があるときだけ、自然にできている行動は何ですか？")
-                        .font(.headline)
-                    Text("それを「サイン」にして、毎朝できたかを 1 タップで付けます。直近 7 日でできた割合が、余裕のメーターになります。")
-                        .foregroundStyle(.secondary)
+                    VStack(spacing: 16) {
+                        MeterGaugeView(percentage: 71)
+                            .frame(maxWidth: 240)
+                            .accessibilityHidden(true)
+                        Text("余裕があるときだけ、\n自然にできていることは？")
+                            .font(.title2.weight(.black))
+                            .foregroundStyle(AppPalette.ink.color)
+                        Text("それを「サイン」にして、毎朝できたかを 1 タップで付けます。直近 7 日でできた割合が、余裕のメーターになります。")
+                            .font(.subheadline)
+                            .foregroundStyle(AppPalette.inkSoft.color)
+                    }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
 
                 Section("サイン（1〜\(SignRoster.maxSigns) 個。自分の言葉で）") {
@@ -23,31 +34,40 @@ struct SignSetupView: View {
                             .frame(minHeight: 44)
                     }
                 }
+                .listRowBackground(AppPalette.card.color)
 
                 Section("例（押すと上に入ります。あとから直せます）") {
                     ForEach(SignSetupDraft.examples, id: \.self) { example in
                         Button {
                             draft.use(example)
                         } label: {
-                            Label(example, systemImage: "plus.circle")
-                                .frame(minHeight: 44)
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Image(systemName: "plus.circle")
+                                    .accessibilityHidden(true)
+                                Text(example)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            .frame(minHeight: 44)
                         }
                         .disabled(!draft.canUse(example))
                     }
                 }
+                .listRowBackground(AppPalette.card.color)
 
                 Section {
-                    Button(action: start) {
-                        Text("このサインで始める")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .disabled(!draft.canStart)
+                    Button("このサインで始める", action: start)
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(!draft.canStart)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 }
             }
+            .appListBackground()
             .navigationTitle("サインを決める")
+            .navigationBarTitleDisplayMode(.inline)
             .saveFailureAlert(isPresented: $saveFailed)
         }
+        .tint(AppPalette.accentText.color)
     }
 
     private func start() {

@@ -33,17 +33,12 @@ struct ContentView: View {
                 .tabItem { label(.signs) }
                 .tag(AppTab.signs)
 
-            NavigationStack {
-                List {
-                    QuitWeekSection(
-                        checks: checks,
-                        trackingSince: signs.map(\.createdAt).min(),
-                        today: today,
-                        calendar: calendar
-                    )
-                }
-                .navigationTitle(AppTab.quit.title)
-            }
+            QuitView(
+                checks: checks,
+                trackingSince: signs.map(\.createdAt).min(),
+                today: today,
+                calendar: calendar
+            )
             .tabItem { label(.quit) }
             .tag(AppTab.quit)
 
@@ -53,6 +48,9 @@ struct ContentView: View {
             .tabItem { label(.rules) }
             .tag(AppTab.rules)
         }
+        .tint(AppPalette.accentText.color)
+        // 「やめる」はいつも暗い画面。下のタブと上の時計も暗い表示にそろえ、読めるようにする
+        .preferredColorScheme(selectedTab == .quit ? .dark : nil)
     }
 
     private func label(_ tab: AppTab) -> some View {

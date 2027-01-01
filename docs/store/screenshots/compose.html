@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>ストア画像</title>
+<!-- ストア用の画像の元。4 枚を横につなげた 1 つの絵として描き、compose.mjs が 1 枚ずつ切り出す。
+     1〜2 枚目は大きなメーターが、3〜4 枚目は珊瑚色の丸が、となりの画像へ続く。
+     電話の中は raw/ の本物の画面。飛び出した札も、その画面を切り抜いて大きくしたもの（描き変えない）。 -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=block">
+<style>
+*{box-sizing:border-box;margin:0}
+/* 寸法は 1 枚の幅を 100 とした単位（--u）で書く。iPhone と iPad で同じ絵を使い、違う所だけ data-kind で変える */
+body{--u:calc(var(--w)*1px/100);font-family:"Noto Sans JP","Hiragino Sans",sans-serif;width:calc(var(--u)*400);height:calc(var(--h)*1px);overflow:hidden;position:relative;background:#f4f0e8;color:#24211e}
+.abs,.panel,.phone,.pop,h2,p,svg.bg{position:absolute}
+.panel{top:0;width:calc(var(--u)*100);height:100%}
+.night{background:#24211e}
+svg.bg{left:0;top:0}
+h2{left:calc(var(--u)*8);right:0;top:calc(var(--u)*13);font-weight:900;font-size:calc(var(--u)*10.6);line-height:1.28;letter-spacing:-.01em;white-space:pre-line}
+h2 em{font-style:normal;color:#b93a1e}.light h2 em{color:#ff7558}.onCoral h2 em{color:#24211e;background:linear-gradient(transparent 64%,#ffd5cb 64%)}
+p{left:calc(var(--u)*8);right:calc(var(--u)*8);top:calc(var(--u)*43);font-weight:700;font-size:calc(var(--u)*4.4);line-height:1.5}
+.light{color:#fff}
+.phone{width:calc(var(--u)*var(--pw));border-radius:calc(var(--u)*10);background:#0f0e0d;padding:calc(var(--u)*1.7);box-shadow:0 calc(var(--u)*3) calc(var(--u)*7) #0005;transform:rotate(var(--r,0deg))}
+.phone img{display:block;width:100%;border-radius:calc(var(--u)*8.4)}
+.pop{overflow:hidden;box-shadow:0 calc(var(--u)*2) calc(var(--u)*5) #0006;transform:rotate(var(--r,0deg));border-radius:calc(var(--u)*5)}
+.pop img{position:absolute}
+[data-kind=ipad] h2{font-size:calc(var(--u)*8.6);top:calc(var(--u)*7)}
+[data-kind=ipad] p{font-size:calc(var(--u)*3.2);top:calc(var(--u)*31)}
+[data-kind=ipad] .phone{border-radius:calc(var(--u)*5)}[data-kind=ipad] .phone img{border-radius:calc(var(--u)*3.4)}
+</style></head><body>
+<script>
+const q=new URLSearchParams(location.search),kind=q.get('kind')||'iphone',raw=q.get('raw')||`raw/${kind}`;
+const W=kind==='ipad'?2064:1320,H=kind==='ipad'?2752:2868,u=W/100,ipad=kind==='ipad';
+document.body.style.setProperty('--w',W);document.body.style.setProperty('--h',H);document.body.dataset.kind=kind;
+const h=H/u;   // 高さ（u 単位）
+// 大きなメーター: 1 枚目と 2 枚目の境目が中心。帯の境目はアプリと同じ 45%・70%
+const cx=100,cy=ipad?155:h-30,R=ipad?104:116,T=ipad?24:27;
+const at=(t,r)=>[cx-r*Math.cos(t*Math.PI),cy-r*Math.sin(t*Math.PI)];
+const arc=(a,b,c)=>{const [x,y]=at(a,R),[p,v]=at(b,R);return `<path d="M${x} ${y}A${R} ${R} 0 0 1 ${p} ${v}" stroke="${c}" stroke-width="${T}" fill="none"/>`};
+document.body.insertAdjacentHTML('beforeend',`
+<div class="panel night" style="left:calc(var(--u)*200)"></div>
+<svg class="bg" width="${W*4}" height="${H}" viewBox="0 0 400 ${h}">
+ <clipPath id="left"><rect width="200" height="${h}"/></clipPath><g clip-path="url(#left)">${arc(-.2,.442,'#d6d1c6')}${arc(.456,.694,'#ffb9a8')}${arc(.708,1.2,'#ff7558')}</g>
+ <clipPath id="right"><rect x="200" width="200" height="${h}"/></clipPath>
+ <rect x="300" width="100" height="${h}" fill="#ff7558"/>
+ <circle clip-path="url(#right)" cx="318" cy="${h*.62}" r="${ipad?52:58}" fill="#ff7558"/>
+</svg>`);
+const panel=(i,title,sub,cls='')=>document.body.insertAdjacentHTML('beforeend',`<div class="panel ${cls}" style="left:calc(var(--u)*${i*100})"><h2>${title}</h2><p>${sub}</p></div>`);
+panel(0,'余裕の減りに、\n<em>早めに</em>気づく','朝の 1 タップで、いまの余裕が針で出る');
+panel(1,'余裕のサインは、\n<em>自分</em>で決める','朝活、散歩、早起き。続いているかで測る');
+panel(2,'今週やめるのは、\n<em>1 つ</em>だけ','足すより先に、手放すものを決める','light');
+panel(3,'余裕に合わせて、\n<em>ルール</em>を変える','低い日に守ることは、先に決めておく','onCoral');
+const phone=(name,x,y,w,r)=>document.body.insertAdjacentHTML('beforeend',`<div class="phone" style="--pw:${w};--r:${r}deg;left:calc(var(--u)*${x});top:calc(var(--u)*${y})"><img src="${raw}/${name}.png"></div>`);
+// 画面の一部を切り抜いて大きく出す札。box は画面に対する割合 [左,上,幅,高さ]
+const pop=(name,box,x,y,w,r,radius)=>{const img=new Image();img.onload=()=>{const s=w/(box[2]),ih=s*img.naturalHeight/img.naturalWidth,d=document.createElement('div');d.className='pop';d.style.cssText=`left:${x*u}px;top:${y*u}px;width:${w*u}px;height:${ih*box[3]*u}px;--r:${r}deg;${radius?`border-radius:${radius*u}px`:''}`;img.style.cssText=`width:${s*u}px;left:${-box[0]*s*u}px;top:${-box[1]*ih*u}px`;d.append(img);document.body.append(d)};img.src=`${raw}/${name}.png`};
+if(ipad){for(const [i,name] of ['1-signs','2-setup','3-quit','4-rules'].entries())phone(name,i*100+6,41,88,0)}
+// 電話は下を画像の外に出し、中の文字を大きく見せる
+else{phone('1-signs',9,64,79,-4);phone('2-setup',111,64,79,4);phone('3-quit',208,64,79,-4);phone('4-rules',311,64,79,4)}
+// 3 枚目: 選んだ 1 行だけを、電話から飛び出させる
+if(!ipad)pop('3-quit',[.045,.3055,.91,.0635],203.5,114.5,93,-4,4.7);
+// iPad は中の文字が小さく見えるので、画面の大事な所を大きく出す
+else{pop('1-signs',[.33,.068,.34,.218],12,50,76,0,5);pop('2-setup',[.217,.3327,.566,.161],103,92,94,-2,5);pop('4-rules',[.217,.234,.566,.2057],303,66,94,2,5);pop('3-quit',[.2286,.2215,.5405,.0455],204,66,92,-2,3.6)}
+</script></body></html>

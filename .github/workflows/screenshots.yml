@@ -1,5 +1,6 @@
-# ストア用の画像を GitHub の Mac で撮り、一言を付けて、起動したブランチの docs/store/screenshots/ にコミットする。
-# 撮り方か文言を変えて main 以外に push すると動く（手動起動もできる）。画面を変えた版を出す前に撮り直す。
+# ストア用の画像の元になる画面を GitHub の Mac で撮り、起動したブランチの docs/store/screenshots/raw/ にコミットする。
+# 文とデザインを付けるのは、そのあと手元かクラウドで: node docs/store/screenshots/compose.mjs
+# 撮り方を変えて main 以外に push すると動く（手動起動もできる）。画面を変えた版を出す前に撮り直す。
 name: screenshots
 
 on:
@@ -8,7 +9,6 @@ on:
     paths:
       - app/StoreShots/**
       - app/screenshots.yml
-      - docs/store/screenshots/compose.swift
       - .github/workflows/screenshots.yml
   workflow_dispatch:
 
@@ -96,7 +96,7 @@ jobs:
           exit "$result"
 
       # 1 枚でも撮れていれば取り出す（途中で止まっても、撮れた分と止まった画面を見られるように）
-      - name: Export and compose
+      - name: Export
         if: ${{ !cancelled() }}
         run: |
           missing=0
@@ -122,8 +122,7 @@ jobs:
           done
           [ "$missing" = 0 ] || exit 1
           set -e
-          swift docs/store/screenshots/compose.swift
-          sips -g pixelWidth -g pixelHeight -g hasAlpha docs/store/screenshots/i*/*.png
+          sips -g pixelWidth -g pixelHeight docs/store/screenshots/raw/*/*.png
 
       # 失敗したときに、どの画面で止まったかを見られるようにする
       - name: Keep results on failure
@@ -140,12 +139,12 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/store/screenshots
+          git add docs/store/screenshots/raw
           if git diff --cached --quiet; then
             echo 'images unchanged'
             exit 0
           fi
-          git commit -m "chore: ストア用の画像を撮る（screenshots ワークフロー）"
+          git commit -m "chore: ストア用の画像の元になる画面を撮る（screenshots ワークフロー）"
           # 撮っている間に同じブランチへ入ったコミットの上に載せる
           git pull --rebase origin "$GITHUB_REF_NAME"
           git push origin "HEAD:${GITHUB_REF_NAME}"

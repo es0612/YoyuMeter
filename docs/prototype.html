@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>よゆうメーター 試作</title>
-<meta name="claude:search" content="自分の余裕を、余裕があるときだけ自然にできる行動（朝活など）ができたかで測る iPhone アプリの試作画面。けさのサイン・今週やめる 1 つ・今日のマイルールの 3 画面をタップで切り替えて触れる。藍色と珊瑚色のメーターの付いたアプリのモックアップ。">
+<meta name="claude:search" content="自分の余裕を、余裕があるときだけ自然にできる行動（朝活など）ができたかで測る iPhone アプリの試作画面。けさのサイン・今週やめる 1 つ・今日のマイルールの 3 画面をタップで切り替えて触れる。半円の目盛りと針の付いたアプリのモックアップ。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#243a8c,#0f1838);--ink:#f3f1ea;--acc:#ff7a59;--soft:light-dark(#3a52a8,#1e2c5e);--card:light-dark(#fff,#16204a);--cink:light-dark(#1b2240,#eef0f8)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f0e8,#1b1917);--ink:light-dark(#24211e,#f5f1ea);--acc:#ff7558;--soft:light-dark(#e9e2d5,#2c2926);--card:light-dark(#fff,#2c2926);--cink:light-dark(#24211e,#f5f1ea);--link:light-dark(#b93a1e,#ff9b84)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
@@ -13,45 +13,50 @@ main{max-width:1140px;margin:auto;padding:28px 16px 48px;display:grid;grid-templ
 h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:.15em 0 .35em;font-weight:900}
 .lead{font-size:18px;max-width:34em}
 .src{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:15px}
-.src a{color:#ffd2c4}
+.src a{color:var(--link)}
 dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px 14px;margin:22px 0;background:var(--card);color:var(--cink);padding:20px;border-radius:18px}
 dt{font-weight:900}dd{margin:0}
-dd a{color:light-dark(#243a8c,#9fb2ff)}
+dd a{color:var(--link)}
 .uniq{border-inline-start:6px solid var(--acc);padding-inline-start:12px}
-.next{background:var(--acc);color:#1b1208;padding:16px 18px;border-radius:18px}
+.next{background:var(--acc);color:#24211e;padding:16px 18px;border-radius:18px}
 .next b{display:block;font-size:18px}
 .small{font-size:13px;opacity:.8}
 .phone{background:#0a0d1c;border-radius:46px;padding:12px;box-shadow:0 24px 48px #0006;position:sticky;top:16px}
-.screen{background:#f6f4ee;color:#1b2240;border-radius:36px;overflow:hidden;min-height:660px;display:flex;flex-direction:column}
+.screen{background:#f4f0e8;color:#24211e;border-radius:36px;overflow:hidden;min-height:700px;display:flex;flex-direction:column}
+.screen.night{background:#24211e;color:#fff}
 .bar{display:flex;justify-content:space-between;padding:14px 24px 0;font-size:13px;font-weight:700}
 .view{flex:1;padding:12px 18px;display:none}.view.on{display:block}
-.view h2{font-size:23px;margin:6px 0 4px}
-.hint{font-size:13px;color:#5b6380;margin:0 0 12px}
-.gauge{display:block;margin:4px auto 0;width:220px;height:130px}
-.gnum{text-align:center;font-size:15px;margin:-6px 0 12px;font-weight:700}
-.gnum b{font-size:34px;color:#243a8c}
-.sig{display:flex;align-items:center;gap:12px;width:100%;font:inherit;font-size:17px;background:#fff;border:2px solid #dfe2ee;border-radius:16px;padding:12px 14px;margin-bottom:8px;cursor:pointer;min-height:56px;text-align:start;color:inherit}
-.sig span{width:28px;height:28px;border-radius:50%;border:3px solid #a7aec7;flex:none}
-.sig.done{border-color:#243a8c;background:#e9edfb}.sig.done span{background:#243a8c;border-color:#243a8c}
-.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0 6px}
-.week div{text-align:center;font-size:12px;color:#5b6380}
-.week i{display:block;height:26px;border-radius:8px;margin-top:3px;background:#dfe2ee}
-.week i.y{background:#243a8c}
-.warn{background:#fff1ec;border:2px solid var(--acc);border-radius:16px;padding:12px 14px;font-size:15px;margin-bottom:12px}
-.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;font:inherit;font-size:16px;background:#fff;border:2px solid #dfe2ee;border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer;min-height:52px;text-align:start;color:inherit}
-.opt small{color:#5b6380;font-size:13px;flex:none}
-.opt.pick{border-color:var(--acc);background:#fff1ec}
-.picked{font-weight:700;color:#b5401f;min-height:1.6em;font-size:15px}
-.rule{background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;border:2px solid #dfe2ee}
-.rule b{display:block;font-size:13px;color:#5b6380;font-weight:700}
-.rule p{margin:4px 0 0;font-size:17px}
-.rule.now{border-color:var(--acc)}
-.lvl{display:flex;gap:6px;margin:6px 0 14px}
-.lvl button{flex:1;font:inherit;font-size:14px;font-weight:700;border:2px solid #dfe2ee;background:#fff;border-radius:12px;min-height:44px;cursor:pointer;color:inherit}
-.lvl button[aria-pressed=true]{background:#243a8c;color:#fff;border-color:#243a8c}
-nav{display:flex;border-top:1px solid #e0e2ea;background:#fff}
-nav button{flex:1;font:inherit;font-size:13px;font-weight:700;background:none;border:0;padding:12px 0 18px;min-height:56px;cursor:pointer;color:#8a90a6}
-nav button[aria-pressed=true]{color:#243a8c}
+.view h2{font-size:30px;line-height:1.25;font-weight:900;margin:6px 0 4px}
+.view h3{font-size:17px;font-weight:900;margin:18px 4px 8px}
+.hint{font-size:13px;color:#655f57;margin:0 0 12px}
+.night .hint{color:#d8d2c8}
+.gauge{display:block;margin:4px auto 0;width:100%;max-width:300px}
+.gauge text{font:700 13px "Zen Kaku Gothic New",sans-serif;fill:#24211e;text-anchor:middle}
+#needle{transform-origin:180px 176px;transition:transform .5s cubic-bezier(.3,1.5,.6,1)}
+.say{text-align:center;margin:-6px 0 12px;font-size:14px}.say b{display:block;font-size:30px;font-weight:900;line-height:1.25}
+.sig{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;font:inherit;font-size:16px;font-weight:700;background:#fff;border:0;border-radius:20px;padding:12px 16px 12px 18px;margin-bottom:8px;cursor:pointer;min-height:60px;text-align:start;color:inherit}
+.dot{width:32px;height:32px;border-radius:50%;border:3px solid #8f877b;flex:none;display:grid;place-items:center;font-weight:900}
+.sig.done{background:#ffe2da}.sig.done .dot{background:#ff7558;border-color:#ff7558}
+.week{display:flex;justify-content:space-between;margin:14px 4px 6px}
+.week div{text-align:center;font-size:12px;font-weight:700}
+.week i{display:block;width:34px;height:34px;border-radius:50%;margin:0 auto 3px;background:#d6d1c6}
+.week div:last-child i{background:none;border:3px solid #24211e}
+.week i.y,.week div:last-child i.y{background:#ff7558}
+.opt{display:flex;align-items:center;gap:12px;width:100%;font:inherit;font-size:16px;font-weight:900;background:#383430;border:0;border-radius:20px;padding:12px 16px;margin-bottom:8px;cursor:pointer;min-height:72px;text-align:start;color:#fff}
+.opt small{color:#d8d2c8;font-size:13px;font-weight:700;flex:none;margin-left:auto}
+.opt.pick{background:#ff7558;color:#24211e}.opt.pick small{color:#24211e}.opt.pick .dot{background:#24211e;border-color:#24211e;color:#fff}
+.go{width:100%;font:inherit;font-size:17px;font-weight:900;border:0;border-radius:30px;min-height:60px;margin-top:8px;padding:8px 16px;background:#fff;color:#24211e;cursor:pointer}
+.go:disabled{opacity:.5;cursor:default}
+.decided{background:#ff7558;color:#24211e;border-radius:20px;padding:24px;margin:16px 0;font-weight:700}.decided b{display:block;font-size:30px;font-weight:900;line-height:1.3}
+.rule{background:#fff;border-radius:20px;padding:14px 18px;margin-bottom:8px}
+.rule b{display:block;font-size:14px;color:#b93a1e;font-weight:700}
+.rule p{margin:2px 0 0;font-size:21px;font-weight:900}
+.lvl{display:flex;gap:8px;margin:12px 0 16px}
+.lvl button{flex:1;font:inherit;font-size:15px;font-weight:700;border:0;background:#fff;border-radius:24px;min-height:48px;cursor:pointer;color:inherit}
+.lvl button[aria-pressed=true]{background:#24211e;color:#f4f0e8}
+nav{display:flex;border-top:1px solid #e2ddd2;background:#fffdf9}
+nav button{flex:1;font:inherit;font-size:13px;font-weight:700;background:none;border:0;padding:12px 0 18px;min-height:56px;cursor:pointer;color:#655f57}
+nav button[aria-pressed=true]{color:#b93a1e}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
@@ -80,32 +85,23 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <p class="small">画面の名前・数字・サイン・マイルールはサンプルです。</p>
 </section>
 
-<div class="phone" aria-label="iPhone の画面の試作"><div class="screen">
+<div class="phone" aria-label="iPhone の画面の試作"><div class="screen" id="screen">
 <div class="bar"><span>6:52</span><span>よゆうメーター</span></div>
 
 <div class="view on" id="v1">
-<h2>けさのサイン</h2>
-<p class="hint">余裕があるときだけ、自然にできていること</p>
-<svg class="gauge" viewBox="0 0 220 130" role="img" aria-label="よゆうメーター"><path d="M20 115 A90 90 0 0 1 200 115" fill="none" stroke="#dfe2ee" stroke-width="20" stroke-linecap="round"/><path id="arc" d="M20 115 A90 90 0 0 1 200 115" fill="none" stroke="#243a8c" stroke-width="20" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" style="transition:stroke-dasharray .4s"/></svg>
-<p class="gnum">7 日で <b id="pct">0</b>%</p>
-<div id="sigs"></div>
+<svg class="gauge" viewBox="0 0 360 212" role="img" aria-label="よゆうメーター"><g fill="none" stroke-width="44"><path stroke="#d6d1c6" id="b0"/><path stroke="#ffb9a8" id="b1"/><path stroke="#ff7558" id="b2"/></g><g id="needle"><path d="M76 176L180 167L180 185z" fill="#24211e"/></g><circle cx="180" cy="176" r="17" fill="#24211e"/><text x="48" y="202">低い</text><text x="226" y="18">ふつう</text><text x="312" y="202">余裕あり</text></svg>
+<p class="say"><b id="say"></b><span id="pct"></span></p>
 <div class="week" id="week"></div>
-<p class="hint">左から 7 日前 → きょう。濃い日はサインが 1 つ以上できた日。</p>
+<h3>けさ、できた？</h3>
+<div id="sigs"></div>
 </div>
 
-<div class="view" id="v2">
-<h2>今週やめる 1 つ</h2>
-<div class="warn">サインが 5 日中 4 日できていません。足すより、1 つやめて余白を戻しましょう。</div>
-<p class="hint">いま自分を忙しくしているもの（自分で並べたもの）</p>
-<div id="opts"></div>
-<p class="picked" id="picked"></p>
-<p class="hint">来週の月曜に、サインが戻ったかを一緒に見ます。</p>
-</div>
+<div class="view" id="v2"></div>
 
 <div class="view" id="v3">
-<h2>今日のマイルール</h2>
-<p class="hint">けさの余裕に合わせて、ルールが 1 段変わります</p>
-<div class="lvl" id="lvl"><button data-l="2">余裕あり</button><button data-l="1">ふつう</button><button data-l="0" aria-pressed="true">低い</button></div>
+<h2 id="lv-say"></h2>
+<p class="hint">余裕に合わせて、ルールが変わります</p>
+<div class="lvl" id="lvl"><button data-l="0" aria-pressed="true">低い</button><button data-l="1">ふつう</button><button data-l="2">余裕あり</button></div>
 <div id="rules"></div>
 </div>
 
@@ -117,30 +113,41 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 const $=id=>document.getElementById(id);
 const sigs=["朝活（話す・書く）","子どもより先に起きる","昼に 10 分散歩"];
 const done=new Set();
-const past=[1,1,0,0,0,0];
+const past=[1,1,1,0,0,0];
 const days=["土","日","月","火","水","木","金"];
+const names=["低い","ふつう","余裕あり"];
+// 帯の境目は、アプリの MeterGauge と同じ（45% で「ふつう」、70% で「余裕あり」）
+const point=t=>[180-132*Math.cos(t*Math.PI),176-132*Math.sin(t*Math.PI)];
+[[0,.442],[.458,.692],[.708,1]].forEach(([a,b],i)=>$("b"+i).setAttribute("d",`M${point(a)} A132 132 0 0 1 ${point(b)}`));
+let today=0;
 const draw1=()=>{
- $("sigs").innerHTML=sigs.map((s,i)=>`<button class="sig${done.has(i)?" done":""}" data-i="${i}"><span></span>${s}</button>`).join("");
- const today=done.size>0?1:0;const all=[...past,today];
- $("week").innerHTML=all.map((v,i)=>`<div>${days[i]}<i class="${v?"y":""}"></i></div>`).join("");
- const p=Math.round(all.reduce((a,b)=>a+b,0)/7*100);
- $("pct").textContent=p;$("arc").setAttribute("stroke-dasharray",`${p} 100`);
- $("arc").setAttribute("stroke",p<45?"#ff7a59":"#243a8c");
+ $("sigs").innerHTML=sigs.map((s,i)=>`<button class="sig${done.has(i)?" done":""}" data-i="${i}" aria-pressed="${done.has(i)}">${s}<span class="dot">${done.has(i)?"✓":""}</span></button>`).join("");
+ const all=[...past,done.size>0?1:0],n=all.reduce((a,b)=>a+b,0),p=Math.round(n/7*100);
+ $("week").innerHTML=all.map((v,i)=>`<div><i class="${v?"y":""}"></i>${i===6?"きょう":days[i]}</div>`).join("");
+ today=p<45?0:p<70?1:2;
+ $("say").textContent=`今日は「${names[today]}」`;
+ $("pct").textContent=`この 7 日で ${n} 日できた（${p}%）`;
+ $("needle").style.transform=`rotate(${p*1.8}deg)`;
 };
-$("sigs").addEventListener("click",e=>{const b=e.target.closest(".sig");if(!b)return;const i=+b.dataset.i;done.has(i)?done.delete(i):done.add(i);draw1()});
+$("sigs").addEventListener("click",e=>{const b=e.target.closest(".sig");if(!b)return;const i=+b.dataset.i;done.has(i)?done.delete(i):done.add(i);draw1();lv=today;draw3()});
 const opts=[["夜にアプリを 1 本進める","週 5 回"],["新しい AI ツールを試す","週 3 回"],["定例の資料を毎回作り直す","週 2 回"],["寝る前のニュース巡回","毎日"]];
-let pick=-1;
-const draw2=()=>{$("opts").innerHTML=opts.map((o,i)=>`<button class="opt${pick===i?" pick":""}" data-i="${i}">${o[0]}<small>${o[1]}</small></button>`).join("");
- $("picked").textContent=pick<0?"":`今週は「${opts[pick][0]}」をやめる`};
-$("opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;pick=+b.dataset.i;draw2()});
+let pick=-1,decided=false;
+const draw2=()=>{$("v2").innerHTML=decided
+ ?`<div class="decided">今週は<b>${opts[pick][0]}</b>をやめる</div><p class="hint">来週の月曜に、メーターがどう変わったかを見ます。</p><button class="go" data-back>選び直す</button>`
+ :`<h2>今週、<br>1 つだけやめる</h2><p class="hint">直近 5 日のうち 4 日、サインができていません。足すより先に、1 つ手放す週に。</p>${opts.map((o,i)=>`<button class="opt${pick===i?" pick":""}" data-i="${i}" aria-pressed="${pick===i}"><span class="dot">${pick===i?"✓":""}</span>${o[0]}<small>${o[1]}</small></button>`).join("")}<button class="go" data-go ${pick<0?"disabled":""}>${pick<0?"やめるものを 1 つ選ぶ":`「${opts[pick][0]}」を今週やめる`}</button>`};
+$("v2").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if("go" in b.dataset)decided=true;else if("back" in b.dataset)decided=false;else pick=pick===+b.dataset.i?-1:+b.dataset.i;
+ draw2()});
 const rules=[["夜の作業",["今日はしない","22 時まで","23 時まで"]],["新しい予定",["受けない。来週に回す","1 つまで","受けてよい"]],["スマホの時間",["夜は見ない","30 分まで","1 時間まで"]]];
 let lv=0;
-const draw3=()=>{$("rules").innerHTML=rules.map(r=>`<div class="rule${lv<2?" now":""}"><b>${r[0]}</b><p>${r[1][lv]}</p></div>`).join("");
+const draw3=()=>{$("rules").innerHTML=rules.map(r=>`<div class="rule"><b>${r[0]}</b><p>${r[1][lv]}</p></div>`).join("");
+ $("lv-say").textContent=`今日は「${names[today]}」`;
  document.querySelectorAll("#lvl button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.l===lv))};
 $("lvl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lv=+b.dataset.l;draw3()});
 document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id===b.dataset.v));
- document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+ document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+ $("screen").classList.toggle("night",b.dataset.v==="v2")});
 draw1();draw2();draw3();
 }
 </script>
