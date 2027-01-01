@@ -118,6 +118,7 @@ jobs:
           PY
           # クラウドのセッションは Artifacts を取れないので、小さくした画像をログにも出す
           for f in "$RUNNER_TEMP"/images/*.png; do
+            [ -e "$f" ] || continue
             sips -s format jpeg -s formatOptions 50 -Z 900 "$f" --out "$RUNNER_TEMP/small.jpg" > /dev/null
             echo "::group::image $(basename "$f" .png).jpg"
             base64 -i "$RUNNER_TEMP/small.jpg"

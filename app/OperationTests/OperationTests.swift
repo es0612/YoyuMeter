@@ -10,6 +10,10 @@ final class OperationTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    override func tearDown() async throws {
+        await shootFailure()
+    }
+
     /// 編集 → 名前を押す → 直す → 保存 → けさの画面の名前が変わる。
     /// PR #27 では、ユニットテストは全部通ったのに、名前を押しても直す画面が開かなかった。
     @MainActor
@@ -50,24 +54,42 @@ final class OperationTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
+    /// シートの下の画面にも同じ名前のボタンが残るので、実際に押せるものを選ぶ
     @MainActor
     private func tapButton(_ label: String) throws {
-        let target = button(label)
-        try require(target, "ボタンが無い: \(label)")
-        target.tap()
+        let found = app.buttons.matching(NSPredicate(format: "label == %@", label))
+        let deadline = Date().addingTimeInterval(15)
+        while Date() < deadline {
+            if let target = found.allElementsBoundByIndex.first(where: \.isHittable) {
+                target.tap()
+                return
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        try stop("押せるボタンが無い: \(label)")
     }
 
-    /// 出てくるまで待つ。出なければ、そのときの画面と部品の名前を残して止める
+    /// 出てくるまで待つ。出なければ止める
     @MainActor
     private func require(_ element: XCUIElement, _ message: String) throws {
-        if element.waitForExistence(timeout: 15) { return }
-        shoot("failure")
+        if !element.waitForExistence(timeout: 15) { try stop(message) }
+    }
+
+    /// そのとき画面にある部品の名前を残して止める
+    @MainActor
+    private func stop(_ message: String) throws -> Never {
         let labels = (app.buttons.allElementsBoundByIndex + app.staticTexts.allElementsBoundByIndex).map(\.label)
         XCTFail("\(message) / 画面: \(labels)")
         throw Stopped()
     }
 
     private struct Stopped: Error {}
+
+    /// 落ちたときの画面を残す
+    @MainActor
+    private func shootFailure() {
+        if let run = testRun, !run.hasSucceeded { shoot("failure") }
+    }
 
     @MainActor
     private func shoot(_ name: String) {
