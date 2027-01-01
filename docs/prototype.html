@@ -36,6 +36,7 @@ dd a{color:var(--link)}
 .say{text-align:center;margin:-6px 0 12px;font-size:14px}.say b{display:block;font-size:30px;font-weight:900;line-height:1.25}
 .sig{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;font:inherit;font-size:16px;font-weight:700;background:#fff;border:0;border-radius:20px;padding:12px 16px 12px 18px;margin-bottom:8px;cursor:pointer;min-height:60px;text-align:start;color:inherit}
 .dot{width:32px;height:32px;border-radius:50%;border:3px solid #8f877b;flex:none;display:grid;place-items:center;font-weight:900}
+.undo{display:flex;align-items:center;gap:8px;background:#ffe2da;border-radius:20px;padding:8px 16px;min-height:60px;font-weight:700}.undo span{flex:1}.undo button{font:inherit;font-weight:900;color:#b93a1e;background:none;border:0;padding:0 8px;min-height:44px;cursor:pointer;white-space:nowrap}
 .sig.done{background:#ffe2da}.sig.done .dot{background:#ff7558;border-color:#ff7558}
 .week{display:flex;justify-content:space-between;margin:14px 4px 6px}
 .week div{text-align:center;font-size:12px;font-weight:700}
@@ -94,6 +95,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <div class="week" id="week"></div>
 <h3>けさ、できた？</h3>
 <div id="sigs"></div>
+<div id="yest"></div>
 </div>
 
 <div class="view" id="v2"></div>
@@ -120,6 +122,11 @@ const names=["低い","ふつう","余裕あり"];
 const point=t=>[180-132*Math.cos(t*Math.PI),176-132*Math.sin(t*Math.PI)];
 [[0,.442],[.458,.692],[.708,1]].forEach(([a,b],i)=>$("b"+i).setAttribute("d",`M${point(a)} A132 132 0 0 1 ${point(b)}`));
 let today=0;
+// きのうの分（記録が無い朝だけ）。付けた直後だけ取り消せる。ほかの画面へ移ると消える
+let added=-1;
+const drawY=()=>{$("yest").innerHTML=added>=0
+ ?`<h3>きのうの分</h3><div class="undo"><span>きのうの「${sigs[added]}」を付けました</span><button data-undo>取り消す</button></div>`
+ :past[5]?"":`<h3>きのうの分を付ける</h3>${sigs.map((s,i)=>`<button class="sig" data-i="${i}">${s}<span class="dot"></span></button>`).join("")}`};
 const draw1=()=>{
  $("sigs").innerHTML=sigs.map((s,i)=>`<button class="sig${done.has(i)?" done":""}" data-i="${i}" aria-pressed="${done.has(i)}">${s}<span class="dot">${done.has(i)?"✓":""}</span></button>`).join("");
  const all=[...past,done.size>0?1:0],n=all.reduce((a,b)=>a+b,0),p=Math.round(n/7*100);
@@ -130,6 +137,9 @@ const draw1=()=>{
  $("needle").style.transform=`rotate(${p*1.8}deg)`;
 };
 $("sigs").addEventListener("click",e=>{const b=e.target.closest(".sig");if(!b)return;const i=+b.dataset.i;done.has(i)?done.delete(i):done.add(i);draw1();lv=today;draw3()});
+$("yest").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if("undo" in b.dataset){added=-1;past[5]=0}else{added=+b.dataset.i;past[5]=1}
+ drawY();draw1();lv=today;draw3()});
 const opts=[["夜にアプリを 1 本進める","週 5 回"],["新しい AI ツールを試す","週 3 回"],["定例の資料を毎回作り直す","週 2 回"],["寝る前のニュース巡回","毎日"]];
 let pick=-1,decided=false;
 const draw2=()=>{$("v2").innerHTML=decided
@@ -145,10 +155,11 @@ const draw3=()=>{$("rules").innerHTML=rules.map(r=>`<div class="rule"><b>${r[0]}
  document.querySelectorAll("#lvl button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.l===lv))};
 $("lvl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lv=+b.dataset.l;draw3()});
 document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ added=-1;drawY();
  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id===b.dataset.v));
  document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-pressed",x===b));
  $("screen").classList.toggle("night",b.dataset.v==="v2")});
-draw1();draw2();draw3();
+draw1();drawY();draw2();draw3();
 }
 </script>
 </body></html>

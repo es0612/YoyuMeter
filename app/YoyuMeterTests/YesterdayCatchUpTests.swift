@@ -58,3 +58,65 @@ struct YesterdayCatchUpTests {
         #expect(offer(today: day(2027, 1, 1, hour: 7)) == day(2026, 12, 31))
     }
 }
+
+/// #35: きのうの分の押し間違いを、付けた直後だけ取り消す
+struct YesterdayUndoTests {
+    private let sign = UUID()
+
+    private func check(_ date: Date, sign: UUID? = nil) -> StubCheck {
+        StubCheck(day: tokyo.startOfDay(for: date), signID: sign ?? self.sign)
+    }
+
+    private func undo(_ added: Date?, checks: [StubCheck], today: Date) -> YesterdayAddition? {
+        YesterdayCatchUp.additionToUndo(
+            added.map { YesterdayAddition(signID: sign, day: $0) },
+            checks: checks,
+            today: today,
+            calendar: tokyo
+        )
+    }
+
+    @Test func きのうの分を付けた直後は取り消せる() {
+        let yesterday = day(2026, 12, 27)
+        #expect(
+            undo(yesterday, checks: [check(yesterday)], today: day(2026, 12, 28, hour: 7))
+                == YesterdayAddition(signID: sign, day: yesterday)
+        )
+    }
+
+    @Test func 付けていなければ出さない() {
+        // 前からきのうの記録があっても、この画面で付けたのでなければ出さない
+        #expect(undo(nil, checks: [check(day(2026, 12, 27))], today: day(2026, 12, 28, hour: 7)) == nil)
+    }
+
+    @Test func 取り消すと消えて_付ける欄がまた出る() {
+        let today = day(2026, 12, 28, hour: 7)
+        let yesterday = day(2026, 12, 27)
+        // きょうの分は付けたまま、きのうの 1 件だけが無くなった
+        let checks = [check(today)]
+        #expect(undo(yesterday, checks: checks, today: today) == nil)
+        #expect(
+            YesterdayCatchUp.dayToOffer(
+                checks: checks,
+                trackingSince: day(2026, 12, 1),
+                today: today,
+                calendar: tokyo
+            ) == yesterday
+        )
+    }
+
+    @Test func ほかのサインの記録だけが残っていても出さない() {
+        let yesterday = day(2026, 12, 27)
+        #expect(undo(yesterday, checks: [check(yesterday, sign: UUID())], today: day(2026, 12, 28, hour: 7)) == nil)
+    }
+
+    @Test(arguments: [
+        (day(2026, 12, 27), day(2026, 12, 28, hour: 23), day(2026, 12, 29)),
+        (day(2027, 2, 28), day(2027, 3, 1, hour: 23), day(2027, 3, 2)),
+        (day(2026, 12, 31), day(2027, 1, 1, hour: 23), day(2027, 1, 2)),
+    ])
+    func 日付が変わったら出さない(added: Date, sameDay: Date, nextDay: Date) {
+        #expect(undo(added, checks: [check(added)], today: sameDay) != nil)
+        #expect(undo(added, checks: [check(added)], today: nextDay) == nil)
+    }
+}

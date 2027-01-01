@@ -10,12 +10,16 @@ struct SignsView: View {
     let onSelectTab: (AppTab) -> Void
 
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Query(sort: \Sign.sortOrder) private var signs: [Sign]
     @Query private var checks: [SignCheck]
     @Query private var quits: [QuitRecord]
 
     @State private var isEditing = false
     @State private var saveFailed = false
+    /// きのうの分として付けたばかりの 1 件（#35）。画面を離れるか、アプリを閉じると忘れる
+    @State private var yesterdayAddition: YesterdayAddition? = nil
     /// サインを付けた回数（手ざわりを返すきっかけ）
     @State private var checkedCount = 0
     /// 小さい iPhone か横向き。メーターを小さくして、開いてすぐ「けさ、できた？」が見えるようにする
@@ -54,6 +58,13 @@ struct SignsView: View {
                         calendar: calendar
                     ) {
                         yesterdayRows(yesterday)
+                    } else if let addition = YesterdayCatchUp.additionToUndo(
+                        yesterdayAddition,
+                        checks: checks,
+                        today: today,
+                        calendar: calendar
+                    ), let sign = signs.first(where: { $0.id == addition.signID }) {
+                        yesterdayUndo(sign, on: addition.day)
                     }
 
                     Button("今日のマイルールを見る") { onSelectTab(.rules) }
@@ -76,6 +87,11 @@ struct SignsView: View {
             }
             .saveFailureAlert(isPresented: $saveFailed)
             .sensoryFeedback(.success, trigger: checkedCount)
+        }
+        // 取り消せるのは付けた直後だけ。ほかのタブへ移るか、アプリを閉じたら消す
+        .onDisappear { yesterdayAddition = nil }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { yesterdayAddition = nil }
         }
     }
 
@@ -169,13 +185,48 @@ struct SignsView: View {
         rows(title: "きのうの分を付ける", note: "きのうアプリを開き忘れた日に。できなかった日はそのままで") {
             ForEach(signs) { sign in
                 Button {
-                    toggle(sign, on: yesterday)
+                    addYesterday(sign, on: yesterday)
                 } label: {
                     CheckRow(title: sign.name, isOn: false)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("きのうの \(sign.name) を付ける")
             }
+        }
+    }
+
+    /// 付けると上の欄が消えるので、同じ場所で取り消せるようにする（#35）
+    private func yesterdayUndo(_ sign: Sign, on yesterday: Date) -> some View {
+        // 文字を大きくしているときは縦に並べ、文の幅を狭めない
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppMetrics.gap))
+            : AnyLayout(HStackLayout(spacing: AppMetrics.gap))
+
+        return rows(title: "きのうの分") {
+            layout {
+                Text("きのうの「\(sign.name)」を付けました")
+                    .font(.body.weight(.bold))
+                    .foregroundStyle(AppPalette.ink.color)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button {
+                    undoYesterday(sign, on: yesterday)
+                } label: {
+                    Text("取り消す")
+                        .font(.body.weight(.black))
+                        .foregroundStyle(AppPalette.accentText.color)
+                        .fixedSize()
+                        .padding(.horizontal, AppMetrics.gap)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("きのうの \(sign.name) を取り消す")
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(minHeight: 60)
+            .background(AppPalette.coralWash.color, in: RoundedRectangle(cornerRadius: AppMetrics.cardRadius))
         }
     }
 
@@ -195,7 +246,21 @@ struct SignsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func toggle(_ sign: Sign, on day: Date) {
+    private func addYesterday(_ sign: Sign, on yesterday: Date) {
+        guard toggle(sign, on: yesterday) else { return }
+        yesterdayAddition = YesterdayAddition(signID: sign.id, day: yesterday)
+        AccessibilityNotification.Announcement("きのうの \(sign.name) を付けました。取り消せます").post()
+    }
+
+    private func undoYesterday(_ sign: Sign, on yesterday: Date) {
+        guard toggle(sign, on: yesterday) else { return }
+        yesterdayAddition = nil
+        AccessibilityNotification.Announcement("きのうの \(sign.name) を取り消しました").post()
+    }
+
+    /// 付いていなければ付け、付いていれば外す。保存できたら true
+    @discardableResult
+    private func toggle(_ sign: Sign, on day: Date) -> Bool {
         let matching = checks.filter { $0.signID == sign.id && calendar.isDate($0.day, inSameDayAs: day) }
         let saved = Persist.perform(in: modelContext) {
             if matching.isEmpty {
@@ -211,6 +276,7 @@ struct SignsView: View {
         } else if matching.isEmpty {
             checkedCount += 1
         }
+        return saved
     }
 }
 
