@@ -28,7 +28,8 @@ final class OperationTests: XCTestCase {
         try require(editor, "名前を押しても、直す画面が開かない")
         shoot("1-rename")
 
-        let field = app.textFields.firstMatch
+        // シートの下の画面にも「サインを足す」の欄があるので、いまの名前が入っている欄を選ぶ
+        let field = app.textFields.matching(NSPredicate(format: "value == %@", oldName)).firstMatch
         try require(field, "名前の欄が無い")
         // 字の終わりより右を押して、うしろに足す
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
