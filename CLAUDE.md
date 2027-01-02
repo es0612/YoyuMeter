@@ -10,3 +10,5 @@
 - Xcode プロジェクトはフォルダ同期型。`app/YoyuMeter/`・`app/YoyuMeterTests/` にファイルを置けばターゲットに入るので、`project.pbxproj` は手で編集しない（2026-12-19）。
 - `xcodebuild test` の後はシミュレータが落ちていることがある。`simctl install` / `launch` の前に `xcrun simctl boot <UDID>` と `xcrun simctl bootstatus <UDID> -b` を流す（2026-12-19）。
 - CI や画面確認の実行を頼む前に、workflow の YAML が読めるか、端末名が一覧にあるか、テスト名が数字で始まっていないかを見る。Xcode の「build system has crashed」は Swift の書き間違いを隠していることがあるので、実行を重ねる前に直前に足したコードを読む（同じビルドエラーを追って 6 回失敗した。2026-12-22）。
+- `editMode` は `NavigationStack` の外ではなく、中の `List` に直接渡す。外に付けると `List` と `EditButton` に届かず、ユニットテスト 69 件が緑でも「編集」を押して名前を直す画面が開かなかった（PR #27 → #28。2026-12-29）。
+- 押した場所に別のボタンが入れ替わって出る画面では、すばやい 2 回押し（0.3〜0.5 秒）をシミュレータで確かめる。付けた直後に「取り消す」まで押されていた（PR #37。入れ替わった直後の 0.6 秒だけタップを止めて直した。2027-01-01）。
